@@ -1,7 +1,7 @@
 import { config } from "@/config";
 import { DB } from "@/db";
 import { users } from "@/db/schemas";
-import { auth } from "@/lib/auth";
+import { createAdminSeedAuth } from "@/lib/auth";
 import { logger } from "@/utils/logger";
 import { eq } from "drizzle-orm";
 
@@ -38,7 +38,7 @@ export default async function seed(db: DB) {
     return;
   }
 
-  const created = await auth.api.signUpEmail({
+  const created = await createAdminSeedAuth().api.signUpEmail({
     body: {
       email: ADMIN_SEED_EMAIL,
       password: ADMIN_SEED_PASSWORD,

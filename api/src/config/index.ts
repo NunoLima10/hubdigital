@@ -27,6 +27,12 @@ export const envSchema = z.object({
 
   COOKIE_SECRET: z.string(),
 
+  // Unset: convenient locally, Google-only in production. Explicit true/false
+  // overrides the environment default (including when testing production).
+  AUTH_EMAIL_PASSWORD_ENABLED: blankAsUnset(z.stringbool()),
+  // Shared cookie domain for Google OAuth across the website and back-office.
+  AUTH_COOKIE_DOMAIN: blankAsUnset(z.string().regex(/^\.?[a-z0-9]+(?:[.-][a-z0-9]+)*$/i)),
+
   BETTER_AUTH_URL: z.string().url().default("http://localhost:3001"),
   BETTER_AUTH_SECRET: z
     .string()
@@ -123,7 +129,10 @@ export const envSchema = z.object({
   CLOUDFLARE_ACCESS_KEY_SECRET: blankAsUnset(z.string()),
   CLOUDFLARE_REGION: z.string().default("auto"),
   UPLOADER_URL_EXPIRES_IN: z.coerce.number().int().positive().default(300),
-});
+}).transform((env) => ({
+  ...env,
+  AUTH_EMAIL_PASSWORD_ENABLED: env.AUTH_EMAIL_PASSWORD_ENABLED ?? env.NODE_ENV !== "production",
+}));
 
 const env = envSchema.parse(process.env);
 

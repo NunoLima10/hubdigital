@@ -102,6 +102,29 @@ de `DB_SEEDING`). Nunca cria contas de demonstração nem projetos de exemplo,
 seja qual for o `NODE_ENV`, e pode correr em cada deploy: atualiza nomes de
 categorias e badges sem duplicar linhas. Termina com erro se algo falhar.
 
+### Autenticação em produção
+
+`AUTH_EMAIL_PASSWORD_ENABLED` na API controla registo, login e operações de
+palavra-passe. Sem valor, fica ativo em desenvolvimento/testes e desativado
+com `NODE_ENV=production`. Usa `false` para aceitar apenas Google ou `true`
+para testar email/palavra-passe. O site e o back-office consultam a API e
+ocultam os formulários desativados, sem variáveis `VITE_*` adicionais.
+
+Em produção, configura as credenciais Google, os origins permitidos e o URL
+de callback OAuth da API. Para partilhar o estado OAuth e a sessão entre o site
+e `admin.hubdigital.cv`, define `AUTH_COOKIE_DOMAIN=hubdigital.cv` na API (o domínio
+deve conter apenas subdomínios de confiança). Deixa vazio em localhost. O
+host de `BETTER_AUTH_URL` também deve estar nesse domínio, por exemplo
+`https://api.hubdigital.cv`, com o callback Google autorizado em
+`https://api.hubdigital.cv/v1/auth/callback/google`. Proxies em domínios
+independentes (`pages.dev`, `workers.dev`, `railway.app`) não partilham cookies.
+O back-office também aceita Google. O seed do primeiro administrador continua
+disponível por CLI: usa em `ADMIN_SEED_EMAIL` o email
+Google da pessoa responsável. O seed verifica esse email como parte do bootstrap
+controlado; o primeiro login Google pode associar-se à conta existente. Contas
+antigas com email não verificado precisam de recuperação controlada antes de
+associar Google; não desatives as verificações de associação para as contornar.
+
 ### Integrações opcionais
 
 - **Uploads:** requerem R2 e as variáveis `CLOUDFLARE_*` da API. Sem configuração,
