@@ -16,7 +16,7 @@ import {
 } from "@/utils/project-visibility";
 import { toPublicUrl } from "@/utils/public-url";
 import { slugify } from "@/utils/slugify";
-import { MakerProfileUpdate } from "@hubdigital/shared";
+import { MakerProfileUpdate, safeMakerLink } from "@hubdigital/shared";
 import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { MakerPreferences } from "./makers-schemas";
@@ -101,11 +101,11 @@ async function getProfileByHandle(db: DB, handle: string, viewerId?: string) {
     name: publisher.user.name,
     image: publisher.user.image,
     bio: publisher.bio,
-    websiteUrl: publisher.websiteUrl,
-    githubUrl: publisher.githubUrl,
-    linkedinUrl: publisher.linkedinUrl,
-    instagramUrl: publisher.instagramUrl,
-    discordUrl: publisher.discordUrl,
+    websiteUrl: safeMakerLink("websiteUrl", publisher.websiteUrl),
+    githubUrl: safeMakerLink("githubUrl", publisher.githubUrl),
+    linkedinUrl: safeMakerLink("linkedinUrl", publisher.linkedinUrl),
+    instagramUrl: safeMakerLink("instagramUrl", publisher.instagramUrl),
+    discordUrl: safeMakerLink("discordUrl", publisher.discordUrl),
     totalUpvotes: publishedProjects.reduce(
       (total, project) => total + project.upvoteCount,
       0,
@@ -200,7 +200,10 @@ async function getTeam(db: DB) {
   const pick = (key: string) =>
     rows
       .filter((row) => row.badgeKey === key)
-      .map(({ badgeKey: _key, awardedAt: _at, ...member }) => member);
+      .map(({ badgeKey: _key, awardedAt: _at, ...member }) => ({
+        ...member,
+        githubUrl: safeMakerLink("githubUrl", member.githubUrl),
+      }));
   return { founders: pick("founder"), maintainers: pick("maintainer") };
 }
 
