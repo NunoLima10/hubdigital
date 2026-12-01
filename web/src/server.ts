@@ -80,7 +80,7 @@ async function proxyToPosthog(request: Request) {
 }
 
 export default {
-  fetch(request: Request, env: WorkerEnv) {
+  async fetch(request: Request, env: WorkerEnv) {
     const { pathname } = new URL(request.url);
     if (pathname === POSTHOG_PREFIX || pathname.startsWith(`${POSTHOG_PREFIX}/`)) {
       return proxyToPosthog(request);
@@ -89,6 +89,23 @@ export default {
     if (target && (pathname === API_PREFIX || pathname.startsWith(`${API_PREFIX}/`))) {
       return proxyToApi(request, env, target);
     }
-    return handler.fetch(request);
+    if (import.meta.env.MODE === "development") return handler.fetch(request);
+
+    const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+    const renderRequest = new Request(request);
+    renderRequest.headers.set("x-render-nonce", nonce);
+    const response = await handler.fetch(renderRequest);
+    if (response.headers.get("content-type")?.split(";")[0] !== "text/html") return response;
+
+    const document = new Response(response.body, response);
+    document.headers.append("Content-Security-Policy", [
+      "base-uri 'none'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "worker-src 'self' blob:",
+      `script-src 'nonce-${nonce}' 'strict-dynamic'`,
+    ].join("; "));
+    document.headers.set("Cache-Control", "private, no-store");
+    return document;
   },
 };

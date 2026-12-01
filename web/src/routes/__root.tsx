@@ -16,6 +16,7 @@ import {
   Outlet,
   Scripts,
   createRootRouteWithContext,
+  useRouter,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -100,6 +101,7 @@ function RootComponent() {
 // The document shell. It renders even when a route throws, which is why the
 // html, head and body live here and not in RootComponent.
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
+  const nonce = useRouter().options.ssr?.nonce;
   return (
     <html lang="pt" suppressHydrationWarning>
       <head>
@@ -109,7 +111,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
               ":root{background:#fff;color-scheme:light}.dark{background:#171717;color-scheme:dark}",
           }}
         />
-        <script
+        <script nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `try{const t=localStorage.getItem('hubdigital-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch{}`,
           }}
@@ -122,7 +124,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
         {import.meta.env.PROD && (
           // Service worker (public/sw.js): installable app + offline page.
           // Production only, so dev never serves stale files from its cache.
-          <script
+          <script nonce={nonce}
             dangerouslySetInnerHTML={{
               __html: `if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))`,
             }}
