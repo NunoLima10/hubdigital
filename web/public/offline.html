@@ -31,10 +31,8 @@
       <img src="/icons/icon-192.png" alt="Hub Digital" />
       <h1>Estás sem ligação</h1>
       <p>Não conseguimos carregar esta página. Verifica a tua ligação à internet e tenta outra vez.</p>
-      <button type="button" onclick="location.reload()">Tentar outra vez</button>
+      <button type="button" id="retry">Tentar outra vez</button>
     </main>
-    <script>
-      addEventListener("online", () => location.reload());
-    </script>
+    <script src="/offline.js"></script>
   </body>
 </html>

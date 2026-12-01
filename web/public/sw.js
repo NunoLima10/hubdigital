@@ -2,12 +2,13 @@
 // rendered with signed-in state, so pages always come from the network and
 // fall back to /offline.html when offline. Only static files are cached.
 // Bump VERSION to drop every old cache on the next visit.
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `hubdigital-static-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 
 const PRECACHE = [
   OFFLINE_URL,
+  "/offline.js",
   "/manifest.webmanifest",
   "/favicon.svg",
   "/icons/icon-192.png",
@@ -64,7 +65,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Hashed build output never changes: cache first.
-  if (url.pathname.startsWith("/assets/")) {
+  if (url.pathname === "/offline.js" || url.pathname.startsWith("/assets/")) {
     event.respondWith(cacheFirst(request));
     return;
   }
@@ -108,7 +109,7 @@ async function networkFirstPage(event) {
     // redirected response is refused for a navigation: copy it into a fresh one.
     return new Response(await offline.blob(), {
       status: 200,
-      headers: { "content-type": "text/html; charset=utf-8" },
+      headers: offline.headers,
     });
   }
 }
