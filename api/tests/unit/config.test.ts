@@ -7,6 +7,21 @@ import { envSchema } from "../../src/config";
 const example = parseEnv(readFileSync(resolve(__dirname, "../../.env.example"), "utf8"));
 
 describe("contributor environment", () => {
+  it.each([
+    ["development", undefined, true],
+    ["test", undefined, true],
+    ["production", undefined, false],
+    ["production", "", false],
+    ["development", "false", false],
+    ["production", "true", true],
+  ])("password auth in %s with override %s is %s", (NODE_ENV, AUTH_EMAIL_PASSWORD_ENABLED, expected) => {
+    expect(envSchema.parse({ ...example, NODE_ENV, AUTH_EMAIL_PASSWORD_ENABLED }).AUTH_EMAIL_PASSWORD_ENABLED)
+      .toBe(expected);
+  });
+
+  it("rejects an invalid password auth flag", () => {
+    expect(envSchema.safeParse({ ...example, AUTH_EMAIL_PASSWORD_ENABLED: "invalid" }).success).toBe(false);
+  });
   it("accepts the example with optional integrations left blank", () => {
     const config = envSchema.parse(example);
     expect(config.ADMIN_SEED_EMAIL).toBeUndefined();
@@ -19,6 +34,7 @@ describe("contributor environment", () => {
   it.each([
     ["ADMIN_SEED_EMAIL", "invalid-email"],
     ["ADMIN_SEED_PASSWORD", "short"],
+    ["AUTH_COOKIE_DOMAIN", "https://hubdigital.cv"],
     ["CLOUDFLARE_ENDPOINT", "invalid-url"],
     ["CLOUDFLARE_PUBLIC_URL", "invalid-url"],
   ])("still rejects invalid configured values for %s", (key, value) => {

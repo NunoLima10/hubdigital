@@ -5,6 +5,7 @@ import {
   PasswordInput,
   Text,
   TextInput,
+  Divider,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { IconAlertTriangle, IconLock } from "@tabler/icons-react";
@@ -17,10 +18,32 @@ import {
 } from "../../schemas/auth-schema";
 import { useEmailSignIn } from "../../hooks/use-email-sign-in";
 import { AuthCard } from "../auth-card/auth-card";
+import { authClient } from "@/lib/auth-client";
+import { useAuthOptions } from "../../hooks/use-auth-options";
 
 export function SignInForm() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const [googlePending, setGooglePending] = useState(false);
+  const { emailPasswordEnabled } = useAuthOptions();
+
+  async function signInWithGoogle() {
+    setError(null);
+    setGooglePending(true);
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/`,
+      });
+      if (result.error) {
+        setError("Não foi possível iniciar sessão com o Google.");
+        setGooglePending(false);
+      }
+    } catch {
+      setError("Não foi possível iniciar sessão com o Google.");
+      setGooglePending(false);
+    }
+  }
 
   const { emailSignIn, isPending } = useEmailSignIn({
     onSuccess() {
@@ -55,7 +78,7 @@ export function SignInForm() {
         </Badge>
       }
     >
-      <form onSubmit={form.onSubmit(handleSubmit)}>
+      <>
         {error && (
           <Alert
             color="red"
@@ -67,38 +90,47 @@ export function SignInForm() {
           </Alert>
         )}
 
-        <TextInput
-          label="Email"
-          required
-          autoComplete="username"
-          placeholder="nome@email.com"
-          {...form.getInputProps("email")}
-          key={form.key("email")}
-        />
-
-        <PasswordInput
-          label="Palavra-passe"
-          required
-          mt="md"
-          autoComplete="current-password"
-          {...form.getInputProps("password")}
-          key={form.key("password")}
-        />
-
-        <Button
-          loading={isPending}
-          fullWidth
-          mt="md"
-          type="submit"
-          leftSection={<IconLock size={16} />}
-        >
-          Entrar
+        <Button fullWidth variant="default" loading={googlePending} onClick={signInWithGoogle}>
+          Continuar com Google
         </Button>
+
+        {emailPasswordEnabled && (
+          <>
+            <Divider label="ou" my="md" />
+            <form onSubmit={form.onSubmit(handleSubmit)}>
+              <TextInput
+                label="Email"
+                required
+                autoComplete="username"
+                placeholder="nome@email.com"
+                {...form.getInputProps("email")}
+                key={form.key("email")}
+              />
+              <PasswordInput
+                label="Palavra-passe"
+                required
+                mt="md"
+                autoComplete="current-password"
+                {...form.getInputProps("password")}
+                key={form.key("password")}
+              />
+              <Button
+                loading={isPending}
+                fullWidth
+                mt="md"
+                type="submit"
+                leftSection={<IconLock size={16} />}
+              >
+                Entrar
+              </Button>
+            </form>
+          </>
+        )}
 
         <Text ta="center" c="dimmed" size="xs" mt="md">
           Não existe registo nesta aplicação. As contas são criadas pela equipa.
         </Text>
-      </form>
+      </>
     </AuthCard>
   );
 }

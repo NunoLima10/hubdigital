@@ -11,9 +11,15 @@ const authConfig = {
   baseURL: config.BETTER_AUTH_URL,
   secret: config.BETTER_AUTH_SECRET,
   basePath: "/v1/auth",
+  advanced: {
+    crossSubDomainCookies: {
+      enabled: Boolean(config.AUTH_COOKIE_DOMAIN),
+      domain: config.AUTH_COOKIE_DOMAIN,
+    },
+  },
   database: drizzleAdapter(db, { provider: "pg", usePlural: true }),
   emailAndPassword: {
-    enabled: true,
+    enabled: config.AUTH_EMAIL_PASSWORD_ENABLED,
     autoSignIn: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
@@ -77,3 +83,12 @@ const authConfig = {
 export const auth = betterAuth(authConfig) as ReturnType<
   typeof betterAuth<typeof authConfig>
 >;
+
+// CLI bootstrap only: creating the first administrator must keep working when
+// the public server refuses password authentication. Never mounted as a route.
+export function createAdminSeedAuth() {
+  return betterAuth({
+    ...authConfig,
+    emailAndPassword: { ...authConfig.emailAndPassword, enabled: true },
+  });
+}

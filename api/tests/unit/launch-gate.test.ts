@@ -62,7 +62,7 @@ describe("Launch gate hook", () => {
   beforeEach(() => {
     gate.locked = true;
     getSessionMock.mockReset().mockResolvedValue(null);
-    authHandlerMock.mockReset().mockResolvedValue(new Response("{}", { status: 200 }));
+    authHandlerMock.mockReset().mockImplementation(async () => new Response("{}", { status: 200 }));
   });
 
   const asRole = (role: string) =>
@@ -107,6 +107,18 @@ describe("Launch gate hook", () => {
     asRole("admin");
     const res = await server.inject({ method: "GET", url: "/v1/launch-campaign/nothing-here" });
     expect(res.statusCode).not.toBe(503);
+  });
+
+  it("lets the admin start Google OAuth and complete its callback while locked", async () => {
+    const start = await server.inject({
+      method: "POST", url: "/v1/auth/sign-in/social",
+      headers: { origin: ADMIN_ORIGIN }, payload: {},
+    });
+    expect(start.statusCode).toBe(200);
+    const callback = await server.inject({ method: "GET", url: "/v1/auth/callback/google?state=test" });
+    expect(callback.statusCode).toBe(200);
+    const options = await server.inject({ method: "GET", url: "/v1/auth-options" });
+    expect(options.statusCode).toBe(200);
   });
 
   it("always answers the launch status", async () => {
