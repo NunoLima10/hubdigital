@@ -23,15 +23,28 @@ function remember(key: string, png: Buffer) {
  * URLs come from stored keys, but the check keeps this from ever becoming a
  * proxy to an arbitrary host — and any failure just drops the image.
  */
-async function fetchImage(url: string | null | undefined) {
+export async function fetchImage(url: string | null | undefined) {
   const bucket = config.CLOUDFLARE_PUBLIC_URL;
   if (!url || !bucket || !url.startsWith(`${bucket.replace(/\/$/, "")}/`)) return null;
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS) });
+    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS) });
     const type = response.headers.get("content-type")?.split(";")[0] ?? "";
-    if (!response.ok || !fetchableTypes.has(type)) return null;
-    const body = Buffer.from(await response.arrayBuffer());
-    if (body.byteLength > MAX_IMAGE_BYTES) return null;
+    if (!response.body) return null;
+    if (!response.ok || !fetchableTypes.has(type) ||
+        Number(response.headers.get("content-length")) > MAX_IMAGE_BYTES) {
+      await response.body.cancel();
+      return null;
+    }
+
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.byteLength;
+      // Early return cancels the stream through its async iterator.
+      if (size > MAX_IMAGE_BYTES) return null;
+      chunks.push(chunk);
+    }
+    const body = Buffer.concat(chunks, size);
     return `data:${type};base64,${body.toString("base64")}`;
   } catch {
     return null;
