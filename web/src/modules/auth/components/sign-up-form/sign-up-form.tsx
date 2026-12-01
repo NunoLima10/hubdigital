@@ -15,6 +15,7 @@ import {
 import { useEmailSignUp } from "../../hooks/use-email-sign-up";
 import { AuthCard } from "../auth-card/auth-card";
 import { GoogleSignInButton } from "../google-sign-in-button/google-sign-in-button";
+import { GitHubSignInButton } from "../github-sign-in-button/github-sign-in-button";
 import { useAuthOptions } from "../../hooks/use-auth-options";
 
 const LEGAL_ERROR = "Aceita os Termos de utilização e a Política de Privacidade para continuar.";
@@ -26,9 +27,9 @@ export function SignUpForm({
   signInRedirect?: string;
 }) {
   const navigate = useNavigate();
-  const { emailPasswordEnabled } = useAuthOptions();
+  const { emailPasswordEnabled, githubEnabled } = useAuthOptions();
   const [acceptedLegal, setAcceptedLegal] = useState(false);
-  const [googleLegalError, setGoogleLegalError] = useState(false);
+  const [socialLegalError, setSocialLegalError] = useState(false);
   const [emailLegalError, setEmailLegalError] = useState(false);
   const form = useForm<EmailSignUpCredentials>({
     resolver: zodResolver(emailSignUpSchema),
@@ -52,11 +53,19 @@ export function SignUpForm({
         <div className="space-y-1.5">
           <GoogleSignInButton
             canProceed={() => {
-              setGoogleLegalError(!acceptedLegal);
+              setSocialLegalError(!acceptedLegal);
               return acceptedLegal;
             }}
           />
-          {googleLegalError && !acceptedLegal && (
+          {githubEnabled && (
+            <GitHubSignInButton
+              canProceed={() => {
+                setSocialLegalError(!acceptedLegal);
+                return acceptedLegal;
+              }}
+            />
+          )}
+          {socialLegalError && !acceptedLegal && (
             <p role="alert" className="text-xs text-destructive">
               {LEGAL_ERROR}
             </p>
@@ -119,13 +128,13 @@ export function SignUpForm({
         <label
           className={cn(
             "flex items-start gap-3 rounded-md border p-3 text-sm leading-5 transition-colors",
-            (googleLegalError || emailLegalError) && !acceptedLegal && "border-destructive",
+            (socialLegalError || emailLegalError) && !acceptedLegal && "border-destructive",
           )}
         >
           <input
             type="checkbox"
             checked={acceptedLegal}
-            aria-invalid={(googleLegalError || emailLegalError) && !acceptedLegal}
+            aria-invalid={(socialLegalError || emailLegalError) && !acceptedLegal}
             onChange={(event) => setAcceptedLegal(event.target.checked)}
             className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
           />

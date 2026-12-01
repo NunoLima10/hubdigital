@@ -26,7 +26,10 @@ const betterAuthPlugin = async (fastify: FastifyInstance) => {
 
   fastify.get("/v1/auth-options", async (_request, reply) => {
     return reply.header("Cache-Control", "no-store").send({
-      data: { emailPasswordEnabled: config.AUTH_EMAIL_PASSWORD_ENABLED },
+      data: {
+        emailPasswordEnabled: config.AUTH_EMAIL_PASSWORD_ENABLED,
+        githubEnabled: config.AUTH_GITHUB_ENABLED,
+      },
     });
   });
 
@@ -54,7 +57,7 @@ const betterAuthPlugin = async (fastify: FastifyInstance) => {
       if (!config.AUTH_EMAIL_PASSWORD_ENABLED &&
           (PASSWORD_ENDPOINTS.has(endpoint) || endpoint.startsWith("reset-password/"))) {
         return reply.code(403).send({
-          error: { code: "EMAIL_PASSWORD_DISABLED", message: "Usa o Google para iniciar sessão." },
+          error: { code: "EMAIL_PASSWORD_DISABLED", message: "Usa um dos provedores disponíveis para iniciar sessão." },
         });
       }
     },

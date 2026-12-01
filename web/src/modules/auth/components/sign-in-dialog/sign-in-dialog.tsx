@@ -18,7 +18,7 @@ type SignInDialogProps = {
 };
 
 /**
- * The /sign-in form in a modal. Email sign-in never leaves the page; Google
+ * The /sign-in form in a modal. Email sign-in never leaves the page; social login
  * (a full redirect) comes back to the exact URL the visitor was on.
  */
 export function SignInDialog({

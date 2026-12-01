@@ -109,13 +109,13 @@ describe("Launch gate hook", () => {
     expect(res.statusCode).not.toBe(503);
   });
 
-  it("lets the admin start Google OAuth and complete its callback while locked", async () => {
+  it.each(["google", "github"])("lets the admin start %s OAuth and complete its callback while locked", async (provider) => {
     const start = await server.inject({
       method: "POST", url: "/v1/auth/sign-in/social",
       headers: { origin: ADMIN_ORIGIN }, payload: {},
     });
     expect(start.statusCode).toBe(200);
-    const callback = await server.inject({ method: "GET", url: "/v1/auth/callback/google?state=test" });
+    const callback = await server.inject({ method: "GET", url: `/v1/auth/callback/${provider}?state=test` });
     expect(callback.statusCode).toBe(200);
     const options = await server.inject({ method: "GET", url: "/v1/auth-options" });
     expect(options.statusCode).toBe(200);

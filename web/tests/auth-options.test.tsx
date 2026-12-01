@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-const options = vi.hoisted(() => ({ emailPasswordEnabled: false }));
+const options = vi.hoisted(() => ({ emailPasswordEnabled: false, githubEnabled: true }));
 vi.mock("@/modules/auth/hooks/use-auth-options", () => ({ useAuthOptions: () => options }));
 vi.mock("@/modules/auth/hooks/use-email-sign-in", () => ({ useEmailSignIn: () => ({ emailSignIn: vi.fn() }) }));
 vi.mock("@/modules/auth/hooks/use-email-sign-up", () => ({ useEmailSignUp: () => ({ emailSignUp: vi.fn() }) }));
@@ -13,6 +13,9 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/modules/auth/components/google-sign-in-button/google-sign-in-button", () => ({
   GoogleSignInButton: () => <button>Continuar com Google</button>,
+}));
+vi.mock("@/modules/auth/components/github-sign-in-button/github-sign-in-button", () => ({
+  GitHubSignInButton: () => <button>Continuar com GitHub</button>,
 }));
 vi.mock("@/modules/auth/components/auth-card/auth-card", () => ({
   AuthCard: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -29,12 +32,20 @@ describe("authentication options", () => {
     const signUp = renderToStaticMarkup(<SignUpForm />);
     for (const markup of [signIn, signUp]) {
       expect(markup).toContain("Continuar com Google");
+      expect(markup).toContain("Continuar com GitHub");
       expect(markup.includes('type="password"')).toBe(enabled);
       expect(markup.includes('type="email"')).toBe(enabled);
     }
     expect(signIn.includes("Esqueceste a palavra-passe?")).toBe(enabled);
     expect(signUp).toContain('type="checkbox"');
     expect(signUp).toContain("Termos de utilização");
+  });
+
+  it("hides GitHub until the backend enables it", () => {
+    options.githubEnabled = false;
+    expect(renderToStaticMarkup(<SignInForm />)).not.toContain("Continuar com GitHub");
+    expect(renderToStaticMarkup(<SignUpForm />)).not.toContain("Continuar com GitHub");
+    options.githubEnabled = true;
   });
 
   it("replaces recovery pages with Google sign-in when passwords are disabled", () => {

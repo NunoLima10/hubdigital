@@ -10,7 +10,7 @@ const { handler, getSession } = vi.hoisted(() => ({
 }));
 vi.mock("../../src/lib/auth", () => ({ auth: { handler, api: { getSession } } }));
 
-describe("Google-only authentication", () => {
+describe("social authentication", () => {
   let server: FastifyInstance;
   const original = config.AUTH_EMAIL_PASSWORD_ENABLED;
   beforeAll(async () => {
@@ -42,16 +42,17 @@ describe("Google-only authentication", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it("keeps Google, its callback, sessions and sign-out available", async () => {
+  it("keeps social login, both callbacks, sessions and sign-out available", async () => {
     config.AUTH_EMAIL_PASSWORD_ENABLED = false;
     for (const [method, endpoint] of [
       ["POST", "sign-in/social"], ["GET", "callback/google"],
+      ["GET", "callback/github"],
       ["GET", "get-session"], ["POST", "sign-out"],
     ] as const) {
       const response = await server.inject({ method, url: `/v1/auth/${endpoint}` });
       expect(response.statusCode).toBe(200);
     }
-    expect(handler).toHaveBeenCalledTimes(4);
+    expect(handler).toHaveBeenCalledTimes(5);
   });
 
   it("allows password auth when explicitly enabled", async () => {
@@ -65,7 +66,7 @@ describe("Google-only authentication", () => {
     for (const enabled of [false, true]) {
       config.AUTH_EMAIL_PASSWORD_ENABLED = enabled;
       const response = await server.inject({ method: "GET", url: "/v1/auth-options" });
-      expect(response.json()).toEqual({ data: { emailPasswordEnabled: enabled } });
+      expect(response.json()).toEqual({ data: { emailPasswordEnabled: enabled, githubEnabled: config.AUTH_GITHUB_ENABLED } });
       expect(response.headers["cache-control"]).toBe("no-store");
     }
   });

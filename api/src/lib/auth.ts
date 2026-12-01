@@ -24,7 +24,23 @@ const authConfig = {
     minPasswordLength: 8,
     maxPasswordLength: 128,
   },
+  account: {
+    accountLinking: {
+      enabled: true,
+      requireLocalEmailVerified: true,
+      allowDifferentEmails: false,
+      // Only link identities whose provider confirms their email is verified.
+      trustedProviders: [],
+    },
+  },
   socialProviders: {
+    ...(config.AUTH_GITHUB_ENABLED ? {
+      github: {
+        clientId: config.GITHUB_CLIENT_ID!,
+        clientSecret: config.GITHUB_CLIENT_SECRET!,
+        scope: ["read:user", "user:email"],
+      },
+    } : {}),
     google: {
       clientId: config.GOOGLE_CLIENT_ID,
       clientSecret: config.GOOGLE_CLIENT_SECRET,
@@ -33,7 +49,7 @@ const authConfig = {
   databaseHooks: {
     user: {
       create: {
-        // Runs once per new account, whether by email or Google sign-in.
+        // Runs once per new account, whether by email or social sign-in.
         after: async (user) => {
           NotificationsService.userSignedUp(user);
         },
