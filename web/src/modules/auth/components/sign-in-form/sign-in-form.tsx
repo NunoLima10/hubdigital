@@ -14,6 +14,7 @@ import { DEFAULT_SIGNED_IN_PATH } from "../../utils/redirect";
 import { AuthCard } from "../auth-card/auth-card";
 import { AuthDivider } from "../auth-divider/auth-divider";
 import { GoogleSignInButton } from "../google-sign-in-button/google-sign-in-button";
+import { GitHubSignInButton } from "../github-sign-in-button/github-sign-in-button";
 import { useAuthOptions } from "../../hooks/use-auth-options";
 
 type SignInFormProps = {
@@ -37,7 +38,7 @@ export function SignInForm({
   subtitle = "Inicia sessão na tua conta",
 }: SignInFormProps) {
   const router = useRouter();
-  const { emailPasswordEnabled } = useAuthOptions();
+  const { emailPasswordEnabled, githubEnabled } = useAuthOptions();
   const form = useForm<EmailSignInCredentials>({
     resolver: zodResolver(emailSignInSchema),
     defaultValues: {
@@ -61,6 +62,7 @@ export function SignInForm({
     <AuthCard title={title} subtitle={subtitle} variant={variant}>
       <div className="mb-4 space-y-4">
         <GoogleSignInButton redirectTo={redirectTo} />
+        {githubEnabled && <GitHubSignInButton redirectTo={redirectTo} />}
         {emailPasswordEnabled && <AuthDivider />}
       </div>
       {emailPasswordEnabled && (

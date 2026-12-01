@@ -8,6 +8,17 @@ const example = parseEnv(readFileSync(resolve(__dirname, "../../.env.example"), 
 
 describe("contributor environment", () => {
   it.each([
+    [undefined, undefined, true, false],
+    ["", "", true, false],
+    ["github-client", "github-secret", true, true],
+    ["github-client", "", false, undefined],
+    ["", "github-secret", false, undefined],
+  ])("validates GitHub credential pairs (%s, %s)", (GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, valid, enabled) => {
+    const result = envSchema.safeParse({ ...example, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET });
+    expect(result.success).toBe(valid);
+    if (result.success) expect(result.data.AUTH_GITHUB_ENABLED).toBe(enabled);
+  });
+  it.each([
     ["development", undefined, true],
     ["test", undefined, true],
     ["production", undefined, false],

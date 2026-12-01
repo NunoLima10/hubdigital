@@ -8,7 +8,7 @@ import {
   Divider,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { IconAlertTriangle, IconLock } from "@tabler/icons-react";
+import { IconAlertTriangle, IconBrandGithub, IconLock } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
 import { zod4Resolver } from "mantine-form-zod-resolver";
 import { useState } from "react";
@@ -24,24 +24,25 @@ import { useAuthOptions } from "../../hooks/use-auth-options";
 export function SignInForm() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
-  const [googlePending, setGooglePending] = useState(false);
-  const { emailPasswordEnabled } = useAuthOptions();
+  const [socialPending, setSocialPending] = useState<"google" | "github" | null>(null);
+  const { emailPasswordEnabled, githubEnabled } = useAuthOptions();
 
-  async function signInWithGoogle() {
+  async function signInWithSocial(provider: "google" | "github") {
+    const providerName = provider === "github" ? "GitHub" : "Google";
     setError(null);
-    setGooglePending(true);
+    setSocialPending(provider);
     try {
       const result = await authClient.signIn.social({
-        provider: "google",
+        provider,
         callbackURL: `${window.location.origin}/`,
       });
       if (result.error) {
-        setError("Não foi possível iniciar sessão com o Google.");
-        setGooglePending(false);
+        setError(`Não foi possível iniciar sessão com o ${providerName}.`);
+        setSocialPending(null);
       }
     } catch {
-      setError("Não foi possível iniciar sessão com o Google.");
-      setGooglePending(false);
+      setError(`Não foi possível iniciar sessão com o ${providerName}.`);
+      setSocialPending(null);
     }
   }
 
@@ -90,9 +91,14 @@ export function SignInForm() {
           </Alert>
         )}
 
-        <Button fullWidth variant="default" loading={googlePending} onClick={signInWithGoogle}>
+        <Button fullWidth variant="default" loading={socialPending === "google"} disabled={socialPending !== null} onClick={() => signInWithSocial("google")}>
           Continuar com Google
         </Button>
+        {githubEnabled && (
+          <Button fullWidth mt="sm" variant="default" leftSection={<IconBrandGithub size={18} />} loading={socialPending === "github"} disabled={socialPending !== null} onClick={() => signInWithSocial("github")}>
+            Continuar com GitHub
+          </Button>
+        )}
 
         {emailPasswordEnabled && (
           <>

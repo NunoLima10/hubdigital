@@ -12,7 +12,7 @@ import fastifyPlugin from "fastify-plugin";
  * data.
  *
  * Staff keep working: the session is already resolved (registered after the
- * better-auth plugin), and the admin app may start Google sign-in from its
+ * better-auth plugin), and the admin app may start social sign-in from its
  * own origin (optionally email locally). A forged Origin only gets a session
  * for an account that still can't read anything past this hook unless it is staff.
  *
@@ -24,7 +24,7 @@ import fastifyPlugin from "fastify-plugin";
 const ALWAYS_OPEN = new Set(["/healthcheck", "/v1/launch-status", "/v1/auth-options"]);
 
 /** Session inspection/sign-out and OAuth completion; non-staff remain gated. */
-const OPEN_AUTH = new Set(["/v1/auth/get-session", "/v1/auth/sign-out", "/v1/auth/callback/google"]);
+const OPEN_AUTH = new Set(["/v1/auth/get-session", "/v1/auth/sign-out", "/v1/auth/callback/google", "/v1/auth/callback/github"]);
 
 /** What the admin app needs to start sign-in, from its own origin only. */
 const ADMIN_AUTH = new Set(["/v1/auth/sign-in/email", "/v1/auth/sign-in/social"]);
