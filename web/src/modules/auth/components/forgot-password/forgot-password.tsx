@@ -19,10 +19,14 @@ export function ForgotPassword() {
     defaultValues: { email: "" },
   });
   async function submit(credentials: ForgotPasswordCredentials) {
-    await authClient.requestPasswordReset({
+    const { error } = await authClient.requestPasswordReset({
       email: credentials.email,
       redirectTo: `${window.location.origin}/reset-password`,
     });
+    if (error) {
+      toast.error("Não foi possível enviar o link de recuperação.");
+      return;
+    }
     toast.success("Se o email existir, receberás um link de recuperação.");
     setSent(true);
   }

@@ -52,24 +52,35 @@ function proxyToApi(request: Request, env: WorkerEnv, target: string) {
  * stripped: PostHog needs none of them. The visitor's IP is passed on so
  * country-level geolocation still works; the project discards the IP itself.
  */
-function proxyToPosthog(request: Request) {
+async function proxyToPosthog(request: Request) {
   const url = new URL(request.url);
   const path = url.pathname.slice(POSTHOG_PREFIX.length) || "/";
   const host = path.startsWith("/static/") ? POSTHOG_ASSET_HOST : POSTHOG_API_HOST;
+  const destination = new URL(host);
+  destination.pathname = path;
+  destination.search = url.search;
   const headers = new Headers(request.headers);
   headers.delete("cookie");
+  headers.delete("authorization");
+  headers.delete("host");
   const visitorIp = request.headers.get("cf-connecting-ip");
   if (visitorIp) headers.set("x-forwarded-for", visitorIp);
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
-  return fetch(new URL(path + url.search, host), {
+  const response = await fetch(destination, {
     method: request.method,
     headers,
     body: hasBody ? request.body : null,
+    redirect: "manual",
   });
+  if (response.status >= 300 && response.status < 400 && response.headers.has("location")) {
+    await response.body?.cancel();
+    return new Response(null, { status: 502 });
+  }
+  return response;
 }
 
 export default {
-  fetch(request: Request, env: WorkerEnv) {
+  async fetch(request: Request, env: WorkerEnv) {
     const { pathname } = new URL(request.url);
     if (pathname === POSTHOG_PREFIX || pathname.startsWith(`${POSTHOG_PREFIX}/`)) {
       return proxyToPosthog(request);
@@ -78,6 +89,23 @@ export default {
     if (target && (pathname === API_PREFIX || pathname.startsWith(`${API_PREFIX}/`))) {
       return proxyToApi(request, env, target);
     }
-    return handler.fetch(request);
+    if (import.meta.env.MODE === "development") return handler.fetch(request);
+
+    const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+    const renderRequest = new Request(request);
+    renderRequest.headers.set("x-render-nonce", nonce);
+    const response = await handler.fetch(renderRequest);
+    if (response.headers.get("content-type")?.split(";")[0] !== "text/html") return response;
+
+    const document = new Response(response.body, response);
+    document.headers.append("Content-Security-Policy", [
+      "base-uri 'none'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "worker-src 'self' blob:",
+      `script-src 'nonce-${nonce}' 'strict-dynamic'`,
+    ].join("; "));
+    document.headers.set("Cache-Control", "private, no-store");
+    return document;
   },
 };

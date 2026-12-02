@@ -102,11 +102,83 @@ de `DB_SEEDING`). Nunca cria contas de demonstração nem projetos de exemplo,
 seja qual for o `NODE_ENV`, e pode correr em cada deploy: atualiza nomes de
 categorias e badges sem duplicar linhas. Termina com erro se algo falhar.
 
+### Autenticação em produção
+
+`AUTH_EMAIL_PASSWORD_ENABLED` na API controla registo, login e operações de
+palavra-passe. Sem valor, fica ativo em desenvolvimento/testes e desativado
+com `NODE_ENV=production`. Usa `false` para aceitar apenas login social ou `true`
+para testar email/palavra-passe. O site e o back-office consultam a API e
+ocultam os formulários desativados, sem variáveis `VITE_*` adicionais.
+
+Em produção, configura as credenciais Google, os origins permitidos e o URL
+de callback OAuth da API. Para partilhar o estado OAuth e a sessão entre o site
+e `admin.hubdigital.cv`, define `AUTH_COOKIE_DOMAIN=hubdigital.cv` na API (o domínio
+deve conter apenas subdomínios de confiança). Deixa vazio em localhost. O
+host de `BETTER_AUTH_URL` também deve estar nesse domínio, por exemplo
+`https://api.hubdigital.cv`, com o callback Google autorizado em
+`https://api.hubdigital.cv/v1/auth/callback/google`. Proxies em domínios
+independentes (`pages.dev`, `workers.dev`, `railway.app`) não partilham cookies.
+O back-office também aceita Google. O seed do primeiro administrador continua
+disponível por CLI: usa em `ADMIN_SEED_EMAIL` o email
+Google da pessoa responsável. O seed verifica esse email como parte do bootstrap
+controlado; o primeiro login Google pode associar-se à conta existente. Contas
+antigas com email não verificado precisam de recuperação controlada antes de
+associar Google; não desatives as verificações de associação para as contornar.
+
+### Login GitHub em localhost
+
+1. Em [GitHub → Developer settings → OAuth Apps](https://github.com/settings/developers),
+   cria uma **New OAuth App**, por exemplo `Hub Digital Local`.
+2. Define **Homepage URL** como `http://localhost:5173` e **Authorization callback URL**
+   como `http://localhost:3001/v1/auth/callback/github`. O callback é na API,
+   cujo prefixo Better Auth neste projeto é `/v1/auth`.
+3. Copia o **Client ID**, gera um **Client secret** e preenche apenas `api/.env`:
+
+   ```dotenv
+   GITHUB_CLIENT_ID=client-id-da-aplicacao-local
+   GITHUB_CLIENT_SECRET=client-secret-da-aplicacao-local
+   ```
+
+4. Confirma `BETTER_AUTH_URL=http://localhost:3001`,
+   `ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174` e
+   `AUTH_COOKIE_DOMAIN=`. Reinicia a API e abre `/sign-in` no site.
+   O botão **Continuar com GitHub** aparece quando as duas credenciais existem;
+   também está disponível no registo, no diálogo de login e no back-office.
+
+Não precisas de PAT, webhook secret, senha GitHub ou variáveis novas no frontend.
+As duas credenciais são opcionais em conjunto; definir apenas uma impede a API
+de arrancar. O segredo fica no servidor. A integração pede `read:user` e
+`user:email`; Better Auth também lê emails privados através de `/user/emails`.
+Não pede acesso a repositórios. O registo com GitHub exige a mesma aceitação dos
+termos que o registo com Google.
+
+Better Auth gere a associação sem uma tabela ou migração nova: Google e GitHub
+com o mesmo email verificado associam-se ao mesmo utilizador, mantendo perfil,
+projetos e permissões. Tanto o email local como o email devolvido pelo novo
+provedor têm de estar verificados. Se não estiverem, a associação é recusada
+(`account_not_linked`), sem criar outro utilizador com esse email. Emails
+diferentes correspondem a utilizadores diferentes; não fazemos fusão automática.
+Para testar, entra primeiro com Google e depois com GitHub usando o mesmo email
+verificado e confirma que regressas ao mesmo perfil. Uma conta email/palavra-passe
+antiga não verificada requer recuperação controlada antes da associação.
+
+Em produção, cria uma **outra OAuth App**, troca as duas credenciais no ambiente
+da API e usa `<BETTER_AUTH_URL>/v1/auth/callback/github` como callback; por exemplo,
+`https://api.hubdigital.cv/v1/auth/callback/github` se esse for o host público da API.
+Usa `https://hubdigital.cv` como homepage e os origins/domínio de cookies descritos
+acima. O callback é partilhado pelo site e back-office; o destino final é enviado
+pelo cliente em `callbackURL`.
+
+Referências: [Better Auth: GitHub](https://www.better-auth.com/docs/authentication/github),
+[associação de contas](https://www.better-auth.com/docs/concepts/users-accounts#account-linking)
+e [criar uma OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app).
+
 ### Integrações opcionais
 
 - **Uploads:** requerem R2 e as variáveis `CLOUDFLARE_*` da API. Sem configuração,
   os endpoints de upload devolvem `503`. Consulta [SECURITY.md](SECURITY.md).
 - **Google:** requer credenciais OAuth reais para login Google.
+- **GitHub:** define `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET` na API para ativar.
 - **Analytics:** chaves vazias mantêm PostHog e Umami desativados.
 - **Mapas:** configuração e atribuição em [web/README.md](web/README.md).
 

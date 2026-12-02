@@ -14,22 +14,47 @@ export const handleSchema = z
   .max(30, "O nome de utilizador é demasiado longo.")
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Usa apenas letras, números e traços.");
 
-const optionalUrl = z
-  .string()
-  .trim()
-  .url("Informa um link válido.")
-  .max(300)
-  .nullish()
-  .or(z.literal(""));
+const socialHosts = {
+  githubUrl: ["github.com", "www.github.com"],
+  linkedinUrl: ["linkedin.com", "www.linkedin.com"],
+  instagramUrl: ["instagram.com", "www.instagram.com"],
+  discordUrl: ["discord.com", "www.discord.com", "discord.gg"],
+} as const;
+
+type MakerLink = "websiteUrl" | keyof typeof socialHosts;
+
+export function safeMakerLink(field: MakerLink, value: string | null | undefined) {
+  if (!value) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+    return null;
+  }
+  if (field !== "websiteUrl" && !socialHosts[field].some(host => host === url.hostname)) {
+    return null;
+  }
+  return url.href;
+}
+
+function optionalUrl(field: MakerLink) {
+  return z.string().trim().max(300).refine(
+    value => !value || safeMakerLink(field, value) !== null,
+    "Verifica o protocolo e o domínio do link.",
+  ).nullish();
+}
 
 export const makerProfileUpdateSchema = z.object({
   handle: handleSchema.optional(),
   bio: z.string().trim().min(1).max(500).optional(),
-  websiteUrl: optionalUrl,
-  githubUrl: optionalUrl,
-  linkedinUrl: optionalUrl,
-  instagramUrl: optionalUrl,
-  discordUrl: optionalUrl,
+  websiteUrl: optionalUrl("websiteUrl"),
+  githubUrl: optionalUrl("githubUrl"),
+  linkedinUrl: optionalUrl("linkedinUrl"),
+  instagramUrl: optionalUrl("instagramUrl"),
+  discordUrl: optionalUrl("discordUrl"),
 });
 
 export const makerProfileSchema = z.object({
