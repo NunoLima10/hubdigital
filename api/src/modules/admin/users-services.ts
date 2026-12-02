@@ -1,7 +1,7 @@
 import { DB } from "@/db";
 import { comments, projectUpvotes, projects, publishers, users } from "@/db/schemas";
 import { errorLogger } from "@/utils/error-logger";
-import { UserRole } from "@hubdigital/shared";
+import { UserRole, safeMakerLink } from "@hubdigital/shared";
 import {
   SQL,
   and,
@@ -204,10 +204,11 @@ async function getUser(db: DB, id: string) {
       ? {
           id: row.publisher.id,
           bio: row.publisher.bio,
-          websiteUrl: row.publisher.websiteUrl,
-          githubUrl: row.publisher.githubUrl,
-          linkedinUrl: row.publisher.linkedinUrl,
-          instagramUrl: row.publisher.instagramUrl,
+          websiteUrl: safeMakerLink("websiteUrl", row.publisher.websiteUrl),
+          githubUrl: safeMakerLink("githubUrl", row.publisher.githubUrl),
+          linkedinUrl: safeMakerLink("linkedinUrl", row.publisher.linkedinUrl),
+          instagramUrl: safeMakerLink("instagramUrl", row.publisher.instagramUrl),
+          discordUrl: safeMakerLink("discordUrl", row.publisher.discordUrl),
           trustedAt: row.publisher.trustedAt,
         }
       : null,

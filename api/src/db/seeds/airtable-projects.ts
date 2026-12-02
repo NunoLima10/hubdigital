@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { matchesImageSignature } from '@/utils/image-signature';
-import { maxUploadBytes } from '@hubdigital/shared';
+import { foundingBadgeFor, maxUploadBytes } from '@hubdigital/shared';
 import type { DB } from '@/db';
-import { categories, fileUploads, projectImages, projectLinks, projects, publishers, users } from '@/db/schemas';
+import { categories, fileUploads, projectImages, projectLinks, projects, publishers, userBadges, users } from '@/db/schemas';
 import { eq } from 'drizzle-orm';
 import { slugify } from '@/utils/slugify';
 import data from './data/airtable-startups.json';
@@ -27,13 +27,28 @@ export default async function seedAirtableProjects(db: DB) {
       await tx.insert(publishers).values({
         userId, handle: `demo-maker-${index + 1}`,
         bio: `${name} — perfil fictício para testar a comunidade Hub Digital.`,
-        profileResponse: index % 3 === 0 ? 'student' : index % 3 === 1 ? 'founder' : 'technology-professional',
-        objectiveResponse: index % 2 === 0 ? 'launch-product' : 'networking',
+        profileResponses: index % 3 === 0 ? ['student'] : index % 3 === 1 ? ['technology-professional', 'founder'] : ['technology-professional'],
+        objectiveResponses: index % 2 === 0 ? ['launch-product'] : ['discover-products', 'networking'],
         locationResponse: index % 2 === 0 ? 'CV7' : 'CV2',
         foundUsByResponse: index % 2 === 0 ? 'friends' : 'event',
       }).onConflictDoNothing({ target: publishers.userId });
       const [publisher] = await tx.select().from(publishers).where(eq(publishers.userId, userId));
       makerIds.push(publisher.id);
+
+      // Give the fictional profiles visible badge variety: the first maker
+      // carries the diamond founder badge and the rest follow the founding
+      // tiers. These are featured so list and profile fixtures match.
+      const badgeKey = index === 0 ? 'founder' : foundingBadgeFor(index + 1);
+      if (badgeKey) {
+        await tx.insert(userBadges).values({
+          userId,
+          badgeKey,
+          featured: true,
+        }).onConflictDoUpdate({
+          target: [userBadges.userId, userBadges.badgeKey],
+          set: { featured: true },
+        });
+      }
     }
     const categoryRows = await tx.select().from(categories);
     for (const [index, record] of data.records.entries()) {

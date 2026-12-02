@@ -3,26 +3,31 @@ import { routeErrorResponses } from "@/shared/schemas";
 import {
   foundUsByQuestionValues,
   locationQuestionValues,
-  objectiveQuestionValues,
-  profileQuestionValues,
+  objectiveResponsesSchema,
+  profileResponsesSchema,
 } from "@hubdigital/shared";
 import { z } from "zod";
-import { abroadCountryValues } from "@hubdigital/shared";
+import { abroadCountryValues, badgeKeySchema, islandValues } from "@hubdigital/shared";
 
 export const onboardingRouteSchema = {
   tags: ["users"],
-  body: z.object({
-    bio: z.string().optional().default(""),
-    profileResponse: z.enum(profileQuestionValues),
-    objectiveResponse: z.enum(objectiveQuestionValues),
-    locationResponse: z.enum(locationQuestionValues),
-    diasporaCountry: z.enum(abroadCountryValues).optional(),
-    foundUsByResponse: z.enum(foundUsByQuestionValues),
-  }),
+  body: z
+    .object({
+      bio: z.string().optional().default(""),
+      profileResponses: profileResponsesSchema,
+      objectiveResponses: objectiveResponsesSchema,
+      locationResponse: z.enum(locationQuestionValues),
+      diasporaCountry: z.enum(abroadCountryValues).optional(),
+      originIsland: z.enum(islandValues).optional(),
+      foundUsByResponse: z.enum(foundUsByQuestionValues),
+    }),
   response: {
     201: z.object({
       data: z.object({
         id: z.number(),
+        membershipNumber: z.number(),
+        /** Badges earned by joining, for the welcome screen to reveal. */
+        badges: z.array(badgeKeySchema),
       }),
     }),
     ...routeErrorResponses
@@ -40,6 +45,31 @@ export const updateAvatarRouteSchema = {
   }),
   response: {
     200: z.object({ data: z.object({ image: z.string().nullable() }) }),
+    ...routeErrorResponses,
+  },
+};
+
+const eligibilityConfirmationResponseSchema = z.object({
+  data: z.object({
+    confirmedAt: z.string().nullable(),
+  }),
+});
+
+export const getEligibilityConfirmationRouteSchema = {
+  tags: ["users"],
+  response: {
+    200: eligibilityConfirmationResponseSchema,
+    ...routeErrorResponses,
+  },
+};
+
+export const confirmEligibilityRouteSchema = {
+  tags: ["users"],
+  body: z.object({
+    confirmed: z.literal(true),
+  }),
+  response: {
+    200: eligibilityConfirmationResponseSchema,
     ...routeErrorResponses,
   },
 };

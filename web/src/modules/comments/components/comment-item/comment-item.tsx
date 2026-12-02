@@ -1,13 +1,32 @@
+import { ProfileBadge } from "@/components/badge/profile-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ReportButton } from "@/modules/reports/components/report-button/report-button";
 import type { Comment, CommentReply } from "@hubdigital/shared";
 import { Link } from "@tanstack/react-router";
 import { prefersReducedMotion, replay } from "@/lib/motion";
-import { Flag, MessageCircle, Pencil, Trash2 } from "lucide-react";
+import { CornerDownRight, Flag, MessageCircle, Pencil, Trash2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { fullDate, relativeTime } from "../../utils/relative-time";
 import { CommentComposer } from "../comment-composer/comment-composer";
+
+/** Scrolls to a comment in the thread and flashes it, so a reader can see what a reply answers. */
+function jumpToComment(id: number) {
+  const target = document.getElementById(`comment-${id}`);
+  if (!target) return;
+  const reduced = prefersReducedMotion();
+  target.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+  if (reduced) return;
+  replay(
+    target,
+    [
+      { backgroundColor: "var(--muted)" },
+      { backgroundColor: "var(--muted)", offset: 0.5 },
+      { backgroundColor: "transparent" },
+    ],
+    { duration: 1600, easing: "ease-out" },
+  );
+}
 
 type Props = {
   comment: Comment | CommentReply;
@@ -59,17 +78,24 @@ export function CommentItem({
       className="-m-2 flex gap-3 rounded-lg p-2"
     >
       <div className="flex shrink-0 flex-col items-center">
-        <span
-          className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-xs font-semibold ${isReply ? "size-7" : "size-9"}`}
-        >
-          {comment.author?.image ? (
-            <img
-              src={comment.author.image}
-              alt=""
-              className="size-full object-cover"
+        {/* The featured badge sits on the avatar's corner, as on the profile. */}
+        <span className={`relative shrink-0 ${isReply ? "size-7" : "size-9"}`}>
+          <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-muted text-xs font-semibold">
+            {comment.author?.image ? (
+              <img
+                src={comment.author.image}
+                alt=""
+                className="size-full object-cover"
+              />
+            ) : (
+              (comment.author?.name?.[0]?.toUpperCase() ?? "?")
+            )}
+          </span>
+          {comment.author?.badge && !comment.isDeleted && (
+            <ProfileBadge
+              badgeKey={comment.author.badge}
+              className={`absolute ${isReply ? "-right-1.5 -bottom-1.5 size-4" : "-right-1.5 -bottom-1.5 size-5"}`}
             />
-          ) : (
-            (comment.author?.name?.[0]?.toUpperCase() ?? "?")
           )}
         </span>
         {/* Carries on into the reply connectors drawn by the thread list. */}
@@ -111,6 +137,31 @@ export function CommentItem({
             </span>
           )}
         </div>
+        {comment.replyTo && (
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <CornerDownRight aria-hidden className="size-3.5 shrink-0" />
+            {comment.replyTo.author ? (
+              <>
+                em resposta a
+                <button
+                  type="button"
+                  className="font-medium text-foreground hover:underline"
+                  onClick={() => jumpToComment(comment.replyTo!.id)}
+                >
+                  @{comment.replyTo.author.name}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="hover:underline"
+                onClick={() => jumpToComment(comment.replyTo!.id)}
+              >
+                em resposta a um comentário removido
+              </button>
+            )}
+          </p>
+        )}
         {mode === "edit" ? (
           <CommentComposer
             initialValue={comment.body}
@@ -132,7 +183,7 @@ export function CommentItem({
         )}
         {mode === "view" && !comment.isDeleted && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
-                {canReply && !isReply && onReply && (
+                {canReply && onReply && (
                   <button className={actionClass} onClick={() => setMode("reply")}>
                     <MessageCircle className="size-3.5" />
                     Responder

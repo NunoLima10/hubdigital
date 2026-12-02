@@ -3,7 +3,7 @@ import { ProjectProfile } from "@/components/project-profile";
 import { ProjectDestinationActions } from "@/components/project-destination-actions";
 import { ProjectGallery } from "@/components/project-gallery/project-gallery";
 import { projectViewTransitionName } from "@/lib/project-view-transition";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   ProjectSummary,
   ProjectVoteButton,
@@ -31,6 +31,7 @@ import {
 } from "@/modules/submit/options";
 import type { Project } from "@/modules/submit/types/project";
 import { ProjectGeography } from "@/components/project-geography";
+import { ProjectAchievements } from "@/modules/project-detail/components/project-achievements/project-achievements";
 import {
   FavoriteHeart,
   type FavoriteHeartHandle,
@@ -254,6 +255,7 @@ export function ProjectDetailSidebar({
   return (
     <div className="space-y-6">
       {project.weeklyRank && <WeeklyRank rank={project.weeklyRank} />}
+      <ProjectAchievements project={project} />
       <section>
         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Publicado por
@@ -412,7 +414,7 @@ function ShareLinkButton({ title }: { title: string }) {
     <button
       type="button"
       onClick={share}
-      className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-md border text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+      className={buttonVariants({ variant: "outline", className: "flex-1 font-normal" })}
     >
       <span aria-hidden="true" className="relative size-4">
         <Share2

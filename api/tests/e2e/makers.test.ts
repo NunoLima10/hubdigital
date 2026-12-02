@@ -51,6 +51,7 @@ describe("Makers module (e2e)", () => {
   let currentUserId: string;
   let categoryId: number;
   let publisherId: number;
+  let publisherMembershipNumber: number;
 
   function signedInAs(userId: string) {
     getSessionMock.mockResolvedValue({ user: { id: userId, role: "user" } });
@@ -99,13 +100,17 @@ describe("Makers module (e2e)", () => {
         userId: currentUserId,
         handle: "ana-furtado",
         bio: "A construir coisas em Cabo Verde",
-        profileResponse: "founder",
-        objectiveResponse: "launch-product",
+        profileResponses: ["founder"],
+        objectiveResponses: ["launch-product"],
         locationResponse: "CV2",
         foundUsByResponse: "social-media",
       })
-      .returning({ id: publishers.id });
+      .returning({
+        id: publishers.id,
+        membershipNumber: publishers.membershipNumber,
+      });
     publisherId = publisher.id;
+    publisherMembershipNumber = publisher.membershipNumber;
 
     server = await buildServer(db);
     await server.ready();
@@ -161,10 +166,99 @@ describe("Makers module (e2e)", () => {
       name: "Ana Furtado",
       bio: "A construir coisas em Cabo Verde",
       projectCount: 1,
+      membershipNumber: publisherMembershipNumber,
     });
     // Drafts belong to the maker, not to the public profile.
     expect(profile.projects).toHaveLength(1);
     expect(profile.projects[0].slug).toBe("meu-projeto");
+  });
+
+  it("returns a stable one-based community membership number", async () => {
+    const secondUserId = randomUUID();
+    await db.insert(users).values({
+      id: secondUserId,
+      name: "Bruno Lopes",
+      email: "bruno-" + secondUserId + "@example.com",
+      role: "user",
+    });
+    await db.insert(publishers).values({
+      userId: secondUserId,
+      handle: "bruno-lopes",
+      bio: "A construir a comunidade",
+      profileResponses: ["founder"],
+      objectiveResponses: ["launch-product"],
+      locationResponse: "CV1",
+      foundUsByResponse: "friends",
+    });
+
+    const response = await server.inject({
+      method: "GET",
+      url: "/v1/makers/bruno-lopes",
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.membershipNumber).toBe(
+      publisherMembershipNumber + 1,
+    );
+  });
+
+  it("lists public founding makers in membership order with pagination", async () => {
+    const secondUserId = randomUUID();
+    await db.insert(users).values({
+      id: secondUserId,
+      name: "Bruno Lopes",
+      email: "bruno-" + secondUserId + "@example.com",
+      role: "user",
+    });
+    await db.insert(publishers).values({
+      userId: secondUserId,
+      handle: "bruno-lopes",
+      bio: "A construir a comunidade",
+      profileResponses: ["founder"],
+      objectiveResponses: ["launch-product"],
+      locationResponse: "CV1",
+      foundUsByResponse: "friends",
+    });
+
+    const first = await server.inject({
+      method: "GET",
+      url: "/v1/makers/founding?limit=1&offset=0",
+    });
+    const second = await server.inject({
+      method: "GET",
+      url: "/v1/makers/founding?limit=1&offset=1",
+    });
+
+    expect(first.statusCode).toBe(200);
+    expect(first.json()).toMatchObject({
+      data: [
+        {
+          name: "Ana Furtado",
+          membershipNumber: publisherMembershipNumber,
+          featuredBadge: null,
+        },
+      ],
+      meta: { limit: 1, offset: 0, total: 2 },
+    });
+    expect(second.json().data[0]).toMatchObject({
+      name: "Bruno Lopes",
+      membershipNumber: publisherMembershipNumber + 1,
+    });
+  });
+
+  it("keeps shadow-banned makers out of the public founding roll", async () => {
+    await db
+      .update(users)
+      .set({ shadowBannedAt: new Date() })
+      .where(eq(users.id, currentUserId));
+
+    const response = await server.inject({
+      method: "GET",
+      url: "/v1/makers/founding",
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ data: [], meta: { total: 0 } });
   });
 
   it("sums upvotes across the maker's projects", async () => {
@@ -266,8 +360,8 @@ describe("Makers module (e2e)", () => {
       userId: otherUserId,
       handle: "bruno",
       bio: "Outro maker",
-      profileResponse: "founder",
-      objectiveResponse: "launch-product",
+      profileResponses: ["founder"],
+      objectiveResponses: ["launch-product"],
       locationResponse: "CV1",
       foundUsByResponse: "social-media",
     });
@@ -316,8 +410,8 @@ describe("Makers module (e2e)", () => {
       url: "/v1/users/onboarding",
       payload: {
         bio: "Maker do Mindelo",
-        profileResponse: "founder",
-        objectiveResponse: "launch-product",
+        profileResponses: ["founder"],
+        objectiveResponses: ["launch-product"],
         locationResponse: "CV2",
         foundUsByResponse: "friends",
       },

@@ -1,9 +1,10 @@
+import { BadgesService } from "@/modules/badges/badges-services";
 import {
   serializeProjectCategories,
   secondaryCategoriesWith,
 } from "@/utils/project-categories";
 import { DB } from "@/db";
-import { projects, publishers, users, projectMakers } from "@/db/schemas";
+import { projects, publishers, users, projectMembers, userBadges } from "@/db/schemas";
 import { PG_ERR_UNIQUE_VIOLATION } from "@/utils/constants";
 import { errorLogger } from "@/utils/error-logger";
 import { getPostgresError } from "@/utils/postgres-error";
@@ -15,8 +16,8 @@ import {
 } from "@/utils/project-visibility";
 import { toPublicUrl } from "@/utils/public-url";
 import { slugify } from "@/utils/slugify";
-import { MakerProfileUpdate } from "@hubdigital/shared";
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { MakerProfileUpdate, safeMakerLink } from "@hubdigital/shared";
+import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { MakerPreferences } from "./makers-schemas";
 
@@ -57,12 +58,13 @@ async function getProfileByHandle(db: DB, handle: string, viewerId?: string) {
 
   if (!publisher || !publisher.user || publisher.user.shadowBannedAt)
     return null;
+
   const creditedProjects = await db.query.projects.findMany({
     where: and(
       publicProjectConditions,
       or(
         eq(projects.publisherId, publisher.id),
-        sql`exists(select 1 from project_makers pm where pm.project_id=${projects.id} and pm.user_id=${publisher.userId} and pm.status='accepted')`,
+        sql`exists(select 1 from project_members pm where pm.project_id=${projects.id} and pm.user_id=${publisher.userId} and pm.status='accepted')`,
       ),
     ),
     with: {
@@ -84,10 +86,10 @@ async function getProfileByHandle(db: DB, handle: string, viewerId?: string) {
       logoUrl: toPublicUrl(logoKey),
     };
   });
-  const memberships = await db.query.projectMakers.findMany({
+  const memberships = await db.query.projectMembers.findMany({
     where: and(
-      eq(projectMakers.userId, publisher.userId),
-      eq(projectMakers.status, "accepted"),
+      eq(projectMembers.userId, publisher.userId),
+      eq(projectMembers.status, "accepted"),
     ),
     columns: { projectId: true, role: true },
   });
@@ -99,15 +101,18 @@ async function getProfileByHandle(db: DB, handle: string, viewerId?: string) {
     name: publisher.user.name,
     image: publisher.user.image,
     bio: publisher.bio,
-    websiteUrl: publisher.websiteUrl,
-    githubUrl: publisher.githubUrl,
-    linkedinUrl: publisher.linkedinUrl,
-    instagramUrl: publisher.instagramUrl,
+    websiteUrl: safeMakerLink("websiteUrl", publisher.websiteUrl),
+    githubUrl: safeMakerLink("githubUrl", publisher.githubUrl),
+    linkedinUrl: safeMakerLink("linkedinUrl", publisher.linkedinUrl),
+    instagramUrl: safeMakerLink("instagramUrl", publisher.instagramUrl),
+    discordUrl: safeMakerLink("discordUrl", publisher.discordUrl),
     totalUpvotes: publishedProjects.reduce(
       (total, project) => total + project.upvoteCount,
       0,
     ),
     projectCount: publishedProjects.length,
+    membershipNumber: publisher.membershipNumber,
+    ...(await BadgesService.publicBadgesFor(db, publisher.userId)),
     joinedAt: publisher.createdAt,
     projects: publishedProjects,
     ownedProjects: publishedProjects.filter(
@@ -120,6 +125,86 @@ async function getProfileByHandle(db: DB, handle: string, viewerId?: string) {
         contributionRole: roles.get(project.id) ?? null,
       })),
   };
+}
+
+/**
+ * The public founding roll follows the immutable membership number. Hidden
+ * accounts do not leave behind a public name or avatar, but the original
+ * numbers remain untouched so every membership number stays meaningful.
+ */
+async function getFoundingMakers(
+  db: DB,
+  pagination: { limit: number; offset: number },
+) {
+  const visible = isNull(users.shadowBannedAt);
+  const [rows, [summary]] = await Promise.all([
+    db
+      .select({
+        userId: publishers.userId,
+        handle: publishers.handle,
+        name: users.name,
+        image: users.image,
+        membershipNumber: publishers.membershipNumber,
+      })
+      .from(publishers)
+      .innerJoin(users, eq(publishers.userId, users.id))
+      .where(visible)
+      .orderBy(asc(publishers.membershipNumber))
+      .limit(pagination.limit)
+      .offset(pagination.offset),
+    db
+      .select({ total: count() })
+      .from(publishers)
+      .innerJoin(users, eq(publishers.userId, users.id))
+      .where(visible),
+  ]);
+
+  const featured = await BadgesService.featuredFor(
+    db,
+    rows.map((row) => row.userId),
+  );
+  const data = rows.map(({ userId, ...maker }) => ({
+    ...maker,
+    featuredBadge: featured.get(userId) ?? null,
+  }));
+
+  return { data, total: summary?.total ?? 0 };
+}
+
+/**
+ * The people behind the platform, for the sponsorship page: everyone holding
+ * the `founder` or `maintainer` badge who has a public maker profile.
+ */
+async function getTeam(db: DB) {
+  const rows = await db
+    .select({
+      badgeKey: userBadges.badgeKey,
+      handle: publishers.handle,
+      name: users.name,
+      image: users.image,
+      bio: publishers.bio,
+      githubUrl: publishers.githubUrl,
+      awardedAt: userBadges.awardedAt,
+    })
+    .from(userBadges)
+    .innerJoin(users, eq(userBadges.userId, users.id))
+    .innerJoin(publishers, eq(publishers.userId, users.id))
+    .where(
+      and(
+        inArray(userBadges.badgeKey, ["founder", "maintainer"]),
+        isNull(users.shadowBannedAt),
+      ),
+    )
+    .orderBy(asc(userBadges.awardedAt));
+
+  const pick = (key: string) =>
+    rows
+      .filter((row) => row.badgeKey === key)
+      .map(({ badgeKey: _key, awardedAt: _at, ...member }) => ({
+        ...member,
+        githubUrl: safeMakerLink("githubUrl", member.githubUrl),
+      }));
+  return { founders: pick("founder"), maintainers: pick("maintainer") };
 }
 
 async function getProfileByUserId(db: DB, userId: string) {
@@ -144,6 +229,7 @@ async function updateProfile(
     githubUrl: input.githubUrl || null,
     linkedinUrl: input.linkedinUrl || null,
     instagramUrl: input.instagramUrl || null,
+    discordUrl: input.discordUrl || null,
   };
 
   try {
@@ -173,10 +259,11 @@ async function findUserName(db: DB, userId: string) {
 }
 
 const preferenceColumns = {
-  profileResponse: true,
-  objectiveResponse: true,
+  profileResponses: true,
+  objectiveResponses: true,
   locationResponse: true,
   diasporaCountry: true,
+  originIsland: true,
   foundUsByResponse: true,
 } as const;
 
@@ -192,20 +279,22 @@ async function updatePreferences(
   userId: string,
   input: MakerPreferences,
 ) {
+  const inDiaspora = input.locationResponse === "diaspora";
   const preferences = {
     ...input,
-    diasporaCountry:
-      input.locationResponse === "diaspora" ? input.diasporaCountry : null,
+    diasporaCountry: inDiaspora ? input.diasporaCountry : null,
+    originIsland: inDiaspora ? input.originIsland : null,
   };
   const [updated] = await db
     .update(publishers)
     .set({ ...preferences, updatedAt: new Date().toISOString() })
     .where(eq(publishers.userId, userId))
     .returning({
-      profileResponse: publishers.profileResponse,
-      objectiveResponse: publishers.objectiveResponse,
+      profileResponses: publishers.profileResponses,
+      objectiveResponses: publishers.objectiveResponses,
       locationResponse: publishers.locationResponse,
       diasporaCountry: publishers.diasporaCountry,
+      originIsland: publishers.originIsland,
       foundUsByResponse: publishers.foundUsByResponse,
     });
 
@@ -213,6 +302,11 @@ async function updatePreferences(
 }
 
 export const MakersService = {
+  getFoundingMakers: errorLogger(
+    getFoundingMakers,
+    "makersService.getFoundingMakers",
+  ),
+  getTeam: errorLogger(getTeam, "makersService.getTeam"),
   getProfileByHandle: errorLogger(
     getProfileByHandle,
     "makersService.getProfileByHandle",

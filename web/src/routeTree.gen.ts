@@ -11,18 +11,28 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as BrandRouteImport } from './routes/brand'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as MapRouteImport } from './routes/map'
+import { Route as PatrociniosRouteImport } from './routes/patrocinios'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermosRouteImport } from './routes/termos'
 import { Route as AuthedDashboardRouteRouteImport } from './routes/_authed/dashboard/route'
 import { Route as AuthedOnboardingRouteImport } from './routes/_authed/onboarding'
 import { Route as MakersHandleRouteImport } from './routes/makers/$handle'
+import { Route as PlaygroundBadgesRouteImport } from './routes/playground/badges'
+import { Route as PlaygroundLaunchRouteImport } from './routes/playground/launch'
+import { Route as PlaygroundOnboardingRouteImport } from './routes/playground/onboarding'
+import { Route as PlaygroundProjectBadgesRouteImport } from './routes/playground/project-badges'
 import { Route as ProfilesHandleRouteImport } from './routes/profiles/$handle'
 import { Route as ProjectsSlugRouteImport } from './routes/projects/$slug'
 import { Route as RankingsWeekRouteImport } from './routes/rankings/$week'
+import { Route as AuthedDashboardCommunityRouteImport } from './routes/_authed/dashboard/community'
 import { Route as AuthedDashboardFavoritesRouteImport } from './routes/_authed/dashboard/favorites'
 import { Route as AuthedDashboardMetricsRouteImport } from './routes/_authed/dashboard/metrics'
 import { Route as AuthedDashboardPreferencesRouteImport } from './routes/_authed/dashboard/preferences'
@@ -39,6 +49,11 @@ const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BrandRoute = BrandRouteImport.update({
+  id: '/brand',
+  path: '/brand',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
@@ -47,6 +62,21 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const MapRoute = MapRouteImport.update({
   id: '/map',
   path: '/map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatrociniosRoute = PatrociniosRouteImport.update({
+  id: '/patrocinios',
+  path: '/patrocinios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RankingRoute = RankingRouteImport.update({
+  id: '/ranking',
+  path: '/ranking',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -69,6 +99,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TermosRoute = TermosRouteImport.update({
+  id: '/termos',
+  path: '/termos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthedDashboardRouteRoute = AuthedDashboardRouteRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -82,6 +117,26 @@ const AuthedOnboardingRoute = AuthedOnboardingRouteImport.update({
 const MakersHandleRoute = MakersHandleRouteImport.update({
   id: '/makers/$handle',
   path: '/makers/$handle',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlaygroundBadgesRoute = PlaygroundBadgesRouteImport.update({
+  id: '/playground/badges',
+  path: '/playground/badges',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlaygroundLaunchRoute = PlaygroundLaunchRouteImport.update({
+  id: '/playground/launch',
+  path: '/playground/launch',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlaygroundOnboardingRoute = PlaygroundOnboardingRouteImport.update({
+  id: '/playground/onboarding',
+  path: '/playground/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlaygroundProjectBadgesRoute = PlaygroundProjectBadgesRouteImport.update({
+  id: '/playground/project-badges',
+  path: '/playground/project-badges',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfilesHandleRoute = ProfilesHandleRouteImport.update({
@@ -99,6 +154,12 @@ const RankingsWeekRoute = RankingsWeekRouteImport.update({
   path: '/rankings/$week',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthedDashboardCommunityRoute =
+  AuthedDashboardCommunityRouteImport.update({
+    id: '/community',
+    path: '/community',
+    getParentRoute: () => AuthedDashboardRouteRoute,
+  } as any)
 const AuthedDashboardFavoritesRoute =
   AuthedDashboardFavoritesRouteImport.update({
     id: '/favorites',
@@ -134,18 +195,28 @@ const AuthedDashboardSubmitRoute = AuthedDashboardSubmitRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/brand': typeof BrandRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/map': typeof MapRoute
+  '/patrocinios': typeof PatrociniosRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/ranking': typeof RankingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/termos': typeof TermosRoute
   '/dashboard': typeof AuthedDashboardRouteRouteWithChildren
   '/onboarding': typeof AuthedOnboardingRoute
   '/makers/$handle': typeof MakersHandleRoute
+  '/playground/badges': typeof PlaygroundBadgesRoute
+  '/playground/launch': typeof PlaygroundLaunchRoute
+  '/playground/onboarding': typeof PlaygroundOnboardingRoute
+  '/playground/project-badges': typeof PlaygroundProjectBadgesRoute
   '/profiles/$handle': typeof ProfilesHandleRoute
   '/projects/$slug': typeof ProjectsSlugRoute
   '/rankings/$week': typeof RankingsWeekRoute
+  '/dashboard/community': typeof AuthedDashboardCommunityRoute
   '/dashboard/favorites': typeof AuthedDashboardFavoritesRoute
   '/dashboard/metrics': typeof AuthedDashboardMetricsRoute
   '/dashboard/preferences': typeof AuthedDashboardPreferencesRoute
@@ -155,18 +226,28 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/brand': typeof BrandRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/map': typeof MapRoute
+  '/patrocinios': typeof PatrociniosRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/ranking': typeof RankingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/termos': typeof TermosRoute
   '/dashboard': typeof AuthedDashboardRouteRouteWithChildren
   '/onboarding': typeof AuthedOnboardingRoute
   '/makers/$handle': typeof MakersHandleRoute
+  '/playground/badges': typeof PlaygroundBadgesRoute
+  '/playground/launch': typeof PlaygroundLaunchRoute
+  '/playground/onboarding': typeof PlaygroundOnboardingRoute
+  '/playground/project-badges': typeof PlaygroundProjectBadgesRoute
   '/profiles/$handle': typeof ProfilesHandleRoute
   '/projects/$slug': typeof ProjectsSlugRoute
   '/rankings/$week': typeof RankingsWeekRoute
+  '/dashboard/community': typeof AuthedDashboardCommunityRoute
   '/dashboard/favorites': typeof AuthedDashboardFavoritesRoute
   '/dashboard/metrics': typeof AuthedDashboardMetricsRoute
   '/dashboard/preferences': typeof AuthedDashboardPreferencesRoute
@@ -178,18 +259,28 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authed': typeof AuthedRouteWithChildren
+  '/brand': typeof BrandRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/map': typeof MapRoute
+  '/patrocinios': typeof PatrociniosRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/ranking': typeof RankingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/termos': typeof TermosRoute
   '/_authed/dashboard': typeof AuthedDashboardRouteRouteWithChildren
   '/_authed/onboarding': typeof AuthedOnboardingRoute
   '/makers/$handle': typeof MakersHandleRoute
+  '/playground/badges': typeof PlaygroundBadgesRoute
+  '/playground/launch': typeof PlaygroundLaunchRoute
+  '/playground/onboarding': typeof PlaygroundOnboardingRoute
+  '/playground/project-badges': typeof PlaygroundProjectBadgesRoute
   '/profiles/$handle': typeof ProfilesHandleRoute
   '/projects/$slug': typeof ProjectsSlugRoute
   '/rankings/$week': typeof RankingsWeekRoute
+  '/_authed/dashboard/community': typeof AuthedDashboardCommunityRoute
   '/_authed/dashboard/favorites': typeof AuthedDashboardFavoritesRoute
   '/_authed/dashboard/metrics': typeof AuthedDashboardMetricsRoute
   '/_authed/dashboard/preferences': typeof AuthedDashboardPreferencesRoute
@@ -201,18 +292,28 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/brand'
     | '/forgot-password'
     | '/map'
+    | '/patrocinios'
+    | '/privacidade'
+    | '/ranking'
     | '/reset-password'
     | '/sign-in'
     | '/sign-up'
     | '/sitemap.xml'
+    | '/termos'
     | '/dashboard'
     | '/onboarding'
     | '/makers/$handle'
+    | '/playground/badges'
+    | '/playground/launch'
+    | '/playground/onboarding'
+    | '/playground/project-badges'
     | '/profiles/$handle'
     | '/projects/$slug'
     | '/rankings/$week'
+    | '/dashboard/community'
     | '/dashboard/favorites'
     | '/dashboard/metrics'
     | '/dashboard/preferences'
@@ -222,18 +323,28 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/brand'
     | '/forgot-password'
     | '/map'
+    | '/patrocinios'
+    | '/privacidade'
+    | '/ranking'
     | '/reset-password'
     | '/sign-in'
     | '/sign-up'
     | '/sitemap.xml'
+    | '/termos'
     | '/dashboard'
     | '/onboarding'
     | '/makers/$handle'
+    | '/playground/badges'
+    | '/playground/launch'
+    | '/playground/onboarding'
+    | '/playground/project-badges'
     | '/profiles/$handle'
     | '/projects/$slug'
     | '/rankings/$week'
+    | '/dashboard/community'
     | '/dashboard/favorites'
     | '/dashboard/metrics'
     | '/dashboard/preferences'
@@ -244,18 +355,28 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authed'
+    | '/brand'
     | '/forgot-password'
     | '/map'
+    | '/patrocinios'
+    | '/privacidade'
+    | '/ranking'
     | '/reset-password'
     | '/sign-in'
     | '/sign-up'
     | '/sitemap.xml'
+    | '/termos'
     | '/_authed/dashboard'
     | '/_authed/onboarding'
     | '/makers/$handle'
+    | '/playground/badges'
+    | '/playground/launch'
+    | '/playground/onboarding'
+    | '/playground/project-badges'
     | '/profiles/$handle'
     | '/projects/$slug'
     | '/rankings/$week'
+    | '/_authed/dashboard/community'
     | '/_authed/dashboard/favorites'
     | '/_authed/dashboard/metrics'
     | '/_authed/dashboard/preferences'
@@ -267,13 +388,22 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthedRoute: typeof AuthedRouteWithChildren
+  BrandRoute: typeof BrandRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   MapRoute: typeof MapRoute
+  PatrociniosRoute: typeof PatrociniosRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
+  RankingRoute: typeof RankingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermosRoute: typeof TermosRoute
   MakersHandleRoute: typeof MakersHandleRoute
+  PlaygroundBadgesRoute: typeof PlaygroundBadgesRoute
+  PlaygroundLaunchRoute: typeof PlaygroundLaunchRoute
+  PlaygroundOnboardingRoute: typeof PlaygroundOnboardingRoute
+  PlaygroundProjectBadgesRoute: typeof PlaygroundProjectBadgesRoute
   ProfilesHandleRoute: typeof ProfilesHandleRoute
   ProjectsSlugRoute: typeof ProjectsSlugRoute
   RankingsWeekRoute: typeof RankingsWeekRoute
@@ -295,6 +425,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/brand': {
+      id: '/brand'
+      path: '/brand'
+      fullPath: '/brand'
+      preLoaderRoute: typeof BrandRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/forgot-password': {
       id: '/forgot-password'
       path: '/forgot-password'
@@ -307,6 +444,27 @@ declare module '@tanstack/react-router' {
       path: '/map'
       fullPath: '/map'
       preLoaderRoute: typeof MapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patrocinios': {
+      id: '/patrocinios'
+      path: '/patrocinios'
+      fullPath: '/patrocinios'
+      preLoaderRoute: typeof PatrociniosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ranking': {
+      id: '/ranking'
+      path: '/ranking'
+      fullPath: '/ranking'
+      preLoaderRoute: typeof RankingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -337,6 +495,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/termos': {
+      id: '/termos'
+      path: '/termos'
+      fullPath: '/termos'
+      preLoaderRoute: typeof TermosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authed/dashboard': {
       id: '/_authed/dashboard'
       path: '/dashboard'
@@ -356,6 +521,34 @@ declare module '@tanstack/react-router' {
       path: '/makers/$handle'
       fullPath: '/makers/$handle'
       preLoaderRoute: typeof MakersHandleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/playground/badges': {
+      id: '/playground/badges'
+      path: '/playground/badges'
+      fullPath: '/playground/badges'
+      preLoaderRoute: typeof PlaygroundBadgesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/playground/launch': {
+      id: '/playground/launch'
+      path: '/playground/launch'
+      fullPath: '/playground/launch'
+      preLoaderRoute: typeof PlaygroundLaunchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/playground/onboarding': {
+      id: '/playground/onboarding'
+      path: '/playground/onboarding'
+      fullPath: '/playground/onboarding'
+      preLoaderRoute: typeof PlaygroundOnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/playground/project-badges': {
+      id: '/playground/project-badges'
+      path: '/playground/project-badges'
+      fullPath: '/playground/project-badges'
+      preLoaderRoute: typeof PlaygroundProjectBadgesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profiles/$handle': {
@@ -378,6 +571,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/rankings/$week'
       preLoaderRoute: typeof RankingsWeekRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authed/dashboard/community': {
+      id: '/_authed/dashboard/community'
+      path: '/community'
+      fullPath: '/dashboard/community'
+      preLoaderRoute: typeof AuthedDashboardCommunityRouteImport
+      parentRoute: typeof AuthedDashboardRouteRoute
     }
     '/_authed/dashboard/favorites': {
       id: '/_authed/dashboard/favorites'
@@ -425,6 +625,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedDashboardRouteRouteChildren {
+  AuthedDashboardCommunityRoute: typeof AuthedDashboardCommunityRoute
   AuthedDashboardFavoritesRoute: typeof AuthedDashboardFavoritesRoute
   AuthedDashboardMetricsRoute: typeof AuthedDashboardMetricsRoute
   AuthedDashboardPreferencesRoute: typeof AuthedDashboardPreferencesRoute
@@ -434,6 +635,7 @@ interface AuthedDashboardRouteRouteChildren {
 }
 
 const AuthedDashboardRouteRouteChildren: AuthedDashboardRouteRouteChildren = {
+  AuthedDashboardCommunityRoute: AuthedDashboardCommunityRoute,
   AuthedDashboardFavoritesRoute: AuthedDashboardFavoritesRoute,
   AuthedDashboardMetricsRoute: AuthedDashboardMetricsRoute,
   AuthedDashboardPreferencesRoute: AuthedDashboardPreferencesRoute,
@@ -461,13 +663,22 @@ const AuthedRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthedRoute: AuthedRouteWithChildren,
+  BrandRoute: BrandRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   MapRoute: MapRoute,
+  PatrociniosRoute: PatrociniosRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
+  RankingRoute: RankingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermosRoute: TermosRoute,
   MakersHandleRoute: MakersHandleRoute,
+  PlaygroundBadgesRoute: PlaygroundBadgesRoute,
+  PlaygroundLaunchRoute: PlaygroundLaunchRoute,
+  PlaygroundOnboardingRoute: PlaygroundOnboardingRoute,
+  PlaygroundProjectBadgesRoute: PlaygroundProjectBadgesRoute,
   ProfilesHandleRoute: ProfilesHandleRoute,
   ProjectsSlugRoute: ProjectsSlugRoute,
   RankingsWeekRoute: RankingsWeekRoute,

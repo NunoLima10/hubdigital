@@ -1,4 +1,5 @@
 import { SettingsService } from "@/modules/settings/settings-services";
+import { NotificationsService } from "@/modules/notifications/notifications-services";
 import { projectRevisions } from "@/db/schemas";
 import { DB } from "@/db";
 import {
@@ -38,6 +39,7 @@ import {
 import { toPublicUrl } from "@/utils/public-url";
 import { slugify } from "@/utils/slugify";
 import { currentWeek, LaunchRange } from "@/utils/week";
+import { ProjectBadgesService } from "@/modules/project-badges/project-badges-services";
 import {
   getYoutubeVideoId,
   ListSort,
@@ -56,6 +58,7 @@ import {
   ilike,
   inArray,
   isNull,
+  lt,
   ne,
   or,
   sql,
@@ -172,11 +175,16 @@ async function weeklyRankForProject(
   const launched = launchedAt ? new Date(launchedAt) : null;
   if (!launched || launched < week.start || launched >= week.end) return null;
 
+  // Spelled out: a single-table select renders projects.id as a bare "id",
+  // which inside the subqueries below would bind to the inner table's own id
+  // and count every project as one vote.
+  const projectIdRef = sql.raw(`"projects"."id"`);
+
   async function rankingAt(cutoff: Date) {
     const voteCount = sql<number>`(
       select count(*)::int
       from project_upvotes pu
-      where pu.project_id = ${projects.id}
+      where pu.project_id = ${projectIdRef}
         and pu.created_at <= ${cutoff.toISOString()}::timestamptz
     )`;
     return db
@@ -187,7 +195,7 @@ async function weeklyRankForProject(
           publicProjectConditions,
           sql`exists (
             select 1 from project_announcements a
-            where a.project_id = ${projects.id}
+            where a.project_id = ${projectIdRef}
               and a.status = 'published'
               and a.published_at >= ${week.start.toISOString()}::timestamptz
               and a.published_at < ${week.end.toISOString()}::timestamptz
@@ -385,6 +393,7 @@ async function updateProject(
               url: link.url,
             })),
           ));
+    const changedFields = changedProjectFields(existing, nextValues, input);
     const publisher = await tx.query.publishers.findFirst({
       where: eq(publishers.id, publisherId),
       columns: { trustedAt: true },
@@ -427,7 +436,12 @@ async function updateProject(
           .set({ status: "rejected", reason: "Substituída pelo autor" })
           .where(eq(projectRevisions.id, pending.id));
       await tx.insert(projectRevisions).values({ ...revision, projectId: id });
-      return { id, slug: existing.slug, pendingReview: true };
+      return {
+        id,
+        slug: existing.slug,
+        pendingReview: true,
+        editNotice: { outcome: "review" as const, fields: changedFields },
+      };
     }
     if (existing.status === "published" || existing.status === "pending") {
       assertProjectReady({
@@ -487,8 +501,62 @@ async function updateProject(
       }
     }
 
-    return result;
+    return {
+      ...result,
+      // Staff hear of changes to what is live; drafts are the maker's business.
+      editNotice:
+        existing.status === "published" && changedFields.length > 0
+          ? { outcome: "live" as const, fields: changedFields }
+          : null,
+    };
   });
+}
+
+const editedFieldLabels: Record<string, string> = {
+  name: "nome",
+  shortDescription: "descrição curta",
+  description: "descrição",
+  teamDescription: "equipa",
+  logoKey: "logótipo",
+  youtubeVideoUrl: "vídeo",
+  categoryId: "categoria",
+};
+
+/** Names, in Portuguese, the fields an update actually changes. */
+function changedProjectFields(
+  existing: Record<string, unknown> & {
+    links: Parameters<typeof serializeProjectLinks>[0];
+    images: { storageKey: string }[];
+  },
+  nextValues: Record<string, unknown>,
+  input: UpdateProjectInput,
+) {
+  const fields = Object.entries(editedFieldLabels)
+    .filter(
+      ([key]) =>
+        key in nextValues &&
+        nextValues[key] !== undefined &&
+        nextValues[key] !== existing[key],
+    )
+    .map(([, label]) => label);
+
+  if (
+    input.links !== undefined &&
+    JSON.stringify(input.links.map(({ kind, url }) => ({ kind, url }))) !==
+      JSON.stringify(
+        serializeProjectLinks(existing.links).map(({ kind, url }) => ({ kind, url })),
+      )
+  ) {
+    fields.push("links");
+  }
+  if (
+    input.galleryImageKeys !== undefined &&
+    JSON.stringify(input.galleryImageKeys) !==
+      JSON.stringify(existing.images.map((image) => image.storageKey))
+  ) {
+    fields.push("galeria");
+  }
+  return fields;
 }
 
 type EditReviewTarget = Pick<typeof projects.$inferSelect, "id" | "rowVersion">;
@@ -579,6 +647,8 @@ async function listMyProjects(
   };
 }
 
+export type PeriodMatch = "launch" | "published";
+
 export type ProjectFilters = {
   /** Free text matched against the name and the short description. */
   q?: string;
@@ -598,14 +668,28 @@ export type ProjectFilters = {
 function publicProjectFilter(
   week?: LaunchRange | null,
   filters: ProjectFilters = {},
+  periodMatch: PeriodMatch = "launch",
 ) {
   // A hidden project keeps its own upvote rows, so unhiding restores it with
   // its count intact.
   const conditions: (SQL | undefined)[] = [publicProjectConditions];
 
   if (week) {
+    const start = week.start.toISOString();
+    const end = week.end.toISOString();
+    const announced = sql`exists (select 1 from project_announcements a where a.project_id=${projects.id} and a.status='published' and a.published_at>=${start}::timestamptz and a.published_at<${end}::timestamptz)`;
+    // The ranking only counts announced launches; discovery search also lists
+    // a project published in the range that has not been announced yet.
     conditions.push(
-      sql`exists (select 1 from project_announcements a where a.project_id=${projects.id} and a.status='published' and a.published_at>=${week.start.toISOString()}::timestamptz and a.published_at<${week.end.toISOString()}::timestamptz)`,
+      periodMatch === "published"
+        ? or(
+            and(
+              gte(projects.publishedAt, sql`${start}::timestamptz`),
+              lt(projects.publishedAt, sql`${end}::timestamptz`),
+            ),
+            announced,
+          )
+        : announced,
     );
   }
 
@@ -667,15 +751,17 @@ type ListProjectsOptions = ProjectFilters & {
   sort: ListSort;
   /** Restricts the listing to a launch period; null lists every launch. */
   week?: LaunchRange | null;
+  /** How `week` is matched; see {@link publicProjectFilter}. */
+  periodMatch?: PeriodMatch;
 };
 
 async function listProjects(
   db: DB,
-  { limit, offset, sort, week, ...filters }: ListProjectsOptions,
+  { limit, offset, sort, week, periodMatch, ...filters }: ListProjectsOptions,
   userId?: string,
 ) {
   const { relatedTo, ...publicFilters } = filters;
-  let where = publicProjectFilter(week, publicFilters);
+  let where = publicProjectFilter(week, publicFilters, periodMatch);
   let relatedScore: SQL<number> | undefined;
 
   if (relatedTo) {
@@ -886,6 +972,8 @@ async function getProjectBySlug(db: DB, slug: string, userId?: string) {
   return {
     ...serializeProject(project),
     weeklyRank: await weeklyRankForProject(db, project.id, project.launchedAt),
+    badges: await ProjectBadgesService.listForProject(db, project.id),
+    bestWeeklyRank: await ProjectBadgesService.bestWeeklyRank(db, project.id),
     ...(isOwner
       ? {
           ...ownerModerationFields(project, publisher?.user),
@@ -941,7 +1029,12 @@ async function publishProject(
     if (!existing) return null;
     // Already live, or already waiting on a moderator: nothing to do either way.
     if (existing.status === "published" || existing.status === "pending") {
-      return { id: existing.id, slug: existing.slug, status: existing.status };
+      return {
+        id: existing.id,
+        slug: existing.slug,
+        status: existing.status,
+        changed: false,
+      };
     }
 
     await assertProjectCategories(
@@ -997,7 +1090,7 @@ async function publishProject(
         status: projects.status,
       });
 
-    return result;
+    return { ...result, changed: true };
   });
 }
 
@@ -1069,6 +1162,16 @@ async function toggleUpvote(
     .select({ upvoteCount: count() })
     .from(projectUpvotes)
     .where(eq(projectUpvotes.projectId, projectId));
+
+  if (removed.length === 0) {
+    // A milestone plaque is a bonus; a failure here must not fail the vote.
+    const reached = await ProjectBadgesService.awardUpvoteMilestones(
+      db,
+      projectId,
+      upvoteCount,
+    ).catch(() => []);
+    NotificationsService.upvoteMilestoneReached(db, { projectId, keys: reached });
+  }
 
   return { upvoted: removed.length === 0, upvoteCount };
 }

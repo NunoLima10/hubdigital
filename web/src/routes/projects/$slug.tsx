@@ -6,7 +6,7 @@ import {
 } from "@/modules/project-detail/components/project-detail-view/project-detail-skeleton";
 import { Page } from "@/layouts/page";
 import { Comments } from "@/modules/comments";
-import { ProjectMakers } from "@/modules/community/project-makers";
+import { ProjectTeam } from "@/modules/community/project-team";
 import { ProjectRequests } from "@/modules/community/project-requests";
 import { commentsQueryOptions } from "@/modules/comments/hooks/use-comments";
 import {
@@ -24,6 +24,7 @@ import { RelatedProjects } from "@/modules/project-detail/components/related-pro
 import { Button } from "@/components/ui/button";
 import { isAxiosError } from "axios";
 import { notFound } from "@tanstack/react-router";
+import { SiteFooter } from "@/components/site-footer/site-footer";
 
 export const Route = createFileRoute("/projects/$slug")({
   loader: async ({ context, params }) => {
@@ -52,6 +53,7 @@ function ProjectPendingPage() {
     <Page
       viewTransition
       header={<Header />}
+      footer={<SiteFooter />}
       rightSection={<ProjectDetailSidebarSkeleton />}
     >
       <div className="space-y-7">
@@ -76,6 +78,7 @@ function ProjectPage() {
     <Page
       viewTransition
       header={<Header />}
+      footer={<SiteFooter />}
       rightSection={
         data ? (
           <div className="hidden lg:block">
@@ -125,7 +128,7 @@ function ProjectPage() {
                 showDestinationActions={false}
               />
             </div>
-            <ProjectMakers projectId={data.id} author={data.author} />
+            <ProjectTeam projectId={data.id} author={data.author} />
             <Comments slug={slug} />
             <ProjectRequests project={data} />
             <RelatedProjects projectId={data.id} />

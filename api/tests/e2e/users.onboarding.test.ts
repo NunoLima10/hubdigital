@@ -19,16 +19,14 @@ import { publishers, users } from "@/db/schemas";
 import { buildServer } from "@/server";
 import { eq } from "drizzle-orm";
 
-const { getSessionMock, updateUserMock } = vi.hoisted(() => ({
+const { getSessionMock } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
-  updateUserMock: vi.fn(),
 }));
 
 vi.mock("../../src/lib/auth", () => ({
   auth: {
     api: {
       getSession: getSessionMock,
-      updateUser: updateUserMock,
     },
     handler: vi.fn(),
   },
@@ -58,7 +56,6 @@ describe("Users module - onboarding (e2e)", () => {
 
   beforeEach(async () => {
     getSessionMock.mockReset();
-    updateUserMock.mockReset();
 
     const setupResult = await setupDB(connectionUri);
     db = setupResult.db;
@@ -105,8 +102,8 @@ describe("Users module - onboarding (e2e)", () => {
       url: "/v1/users/onboarding",
       payload: {
         bio: "Test Bio",
-        profileResponse: "student",
-        objectiveResponse: "discover-products",
+        profileResponses: ["student"],
+        objectiveResponses: ["discover-products"],
         locationResponse: "CV1",
         foundUsByResponse: "social-media",
       },
@@ -118,19 +115,18 @@ describe("Users module - onboarding (e2e)", () => {
 
     const publishersRecords = await db.query.publishers.findMany();
     expect(publishersRecords).toHaveLength(0);
-    expect(updateUserMock).not.toHaveBeenCalled();
   });
 
   it("creates a publisher record and marks onboarding as complete", async () => {
     getSessionMock.mockResolvedValue({
       user: { id: currentUserId, role: "user" },
     });
-    updateUserMock.mockResolvedValue({});
 
     const payload = {
       bio: "Excited to join Hub Digital",
-      profileResponse: "student",
-      objectiveResponse: "discover-products",
+      // Several profiles can be picked at once.
+      profileResponses: ["student", "founder"],
+      objectiveResponses: ["discover-products", "networking"],
       locationResponse: "CV1",
       foundUsByResponse: "social-media",
     } as const;
@@ -143,8 +139,11 @@ describe("Users module - onboarding (e2e)", () => {
 
     expect(response.statusCode).toBe(201);
     const body = response.json();
+    // The first member earns no automatic badge: the founder one is granted.
     expect(body.data).toEqual({
       id: expect.any(Number),
+      membershipNumber: expect.any(Number),
+      badges: [],
     });
 
     const publisher = await db.query.publishers.findFirst({
@@ -154,22 +153,33 @@ describe("Users module - onboarding (e2e)", () => {
     expect(publisher).toMatchObject({
       userId: currentUserId,
       bio: payload.bio,
-      profileResponse: payload.profileResponse,
-      objectiveResponse: payload.objectiveResponse,
+      profileResponses: ["student", "founder"],
+      objectiveResponses: ["discover-products", "networking"],
       locationResponse: payload.locationResponse,
       foundUsByResponse: payload.foundUsByResponse,
     });
 
-    expect(updateUserMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        body: expect.objectContaining({
-          onboardedAt: expect.any(Date),
-        }),
-      })
-    );
+    const user = await db.query.users.findFirst({ where: eq(users.id, currentUserId) });
+    expect(user?.onboardedAt).toBeInstanceOf(Date);
+
+    // Recover an account left between profile creation and completion by an older version.
+    await db.update(users).set({ onboardedAt: null }).where(eq(users.id, currentUserId));
+    const retry = () => server.inject({ method: "POST", url: "/v1/users/onboarding", payload });
+    for (const result of await Promise.all([retry(), retry()])) {
+      expect(result.statusCode).toBe(201);
+      expect(result.json().data).toEqual(body.data);
+    }
+    expect(await db.query.publishers.findMany()).toHaveLength(1);
+    const restored = await db.query.users.findFirst({ where: eq(users.id, currentUserId) });
+    expect(restored?.onboardedAt).toBeInstanceOf(Date);
   });
 
-  it("returns a validation error when the payload is invalid", async () => {
+  it.each([
+    ["an unknown profile", ["invalid-profile"]],
+    ["no profile", []],
+    ["a repeated profile", ["student", "student"]],
+    ["a single profile instead of a list", "student"],
+  ])("returns a validation error for %s", async (_case, profileResponses) => {
     getSessionMock.mockResolvedValue({
       user: { id: currentUserId, role: "user" },
     });
@@ -179,8 +189,8 @@ describe("Users module - onboarding (e2e)", () => {
       url: "/v1/users/onboarding",
       payload: {
         bio: "Test Bio",
-        profileResponse: "invalid-profile",
-        objectiveResponse: "discover-products",
+        profileResponses,
+        objectiveResponses: ["discover-products"],
         locationResponse: "CV1",
         foundUsByResponse: "social-media",
       },
@@ -189,6 +199,133 @@ describe("Users module - onboarding (e2e)", () => {
     expect(response.statusCode).toBe(400);
     const body = response.json();
     expect(body.error).toBeDefined();
-    expect(updateUserMock).not.toHaveBeenCalled();
+  });
+
+  it("accepts diaspora onboarding without an island of origin", async () => {
+    getSessionMock.mockResolvedValue({
+      user: { id: currentUserId, role: "user" },
+    });
+
+    const response = await server.inject({
+      method: "POST",
+      url: "/v1/users/onboarding",
+      payload: {
+        profileResponses: ["student"],
+        objectiveResponses: ["discover-products"],
+        locationResponse: "diaspora",
+        diasporaCountry: "pt",
+        foundUsByResponse: "social-media",
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    const publisher = await db.query.publishers.findFirst({ where: eq(publishers.userId, currentUserId) });
+    expect(publisher?.originIsland).toBeNull();
+  });
+
+  it("stores the island of origin only for the diaspora", async () => {
+    getSessionMock.mockResolvedValue({
+      user: { id: currentUserId, role: "user" },
+    });
+
+    const response = await server.inject({
+      method: "POST",
+      url: "/v1/users/onboarding",
+      payload: {
+        profileResponses: ["student"],
+        objectiveResponses: ["discover-products"],
+        locationResponse: "diaspora",
+        diasporaCountry: "pt",
+        originIsland: "CV7",
+        foundUsByResponse: "social-media",
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    const publisher = await db.query.publishers.findFirst({
+      where: eq(publishers.userId, currentUserId),
+    });
+    expect(publisher).toMatchObject({
+      locationResponse: "diaspora",
+      diasporaCountry: "pt",
+      originIsland: "CV7",
+    });
+  });
+
+  it("ignores an island of origin sent by someone living in Cabo Verde", async () => {
+    getSessionMock.mockResolvedValue({
+      user: { id: currentUserId, role: "user" },
+    });
+
+    const response = await server.inject({
+      method: "POST",
+      url: "/v1/users/onboarding",
+      payload: {
+        profileResponses: ["student"],
+        objectiveResponses: ["discover-products"],
+        locationResponse: "CV2",
+        originIsland: "CV7",
+        foundUsByResponse: "social-media",
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    const publisher = await db.query.publishers.findFirst({
+      where: eq(publishers.userId, currentUserId),
+    });
+    expect(publisher?.originIsland).toBeNull();
+  });
+
+  it("returns and records the account eligibility confirmation", async () => {
+    getSessionMock.mockResolvedValue({
+      user: { id: currentUserId, role: "user" },
+    });
+
+    const initialResponse = await server.inject({
+      method: "GET",
+      url: "/v1/users/me/eligibility-confirmation",
+    });
+
+    expect(initialResponse.statusCode).toBe(200);
+    expect(initialResponse.json()).toEqual({ data: { confirmedAt: null } });
+
+    const confirmResponse = await server.inject({
+      method: "PUT",
+      url: "/v1/users/me/eligibility-confirmation",
+      payload: { confirmed: true },
+    });
+
+    expect(confirmResponse.statusCode).toBe(200);
+    expect(confirmResponse.json().data.confirmedAt).toEqual(expect.any(String));
+
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, currentUserId),
+    });
+    expect(user?.eligibilityConfirmedAt).toBeInstanceOf(Date);
+  });
+
+  it("rejects an invalid eligibility declaration", async () => {
+    getSessionMock.mockResolvedValue({
+      user: { id: currentUserId, role: "user" },
+    });
+
+    const response = await server.inject({
+      method: "PUT",
+      url: "/v1/users/me/eligibility-confirmation",
+      payload: { confirmed: false },
+    });
+
+    expect(response.statusCode).toBe(400);
+  });
+
+  it("does not expose eligibility status without authentication", async () => {
+    getSessionMock.mockResolvedValue(null);
+
+    const response = await server.inject({
+      method: "GET",
+      url: "/v1/users/me/eligibility-confirmation",
+    });
+
+    expect(response.statusCode).toBe(401);
   });
 });

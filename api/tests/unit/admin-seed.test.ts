@@ -4,7 +4,7 @@ const { signUp, config } = vi.hoisted(() => ({
   config: { ADMIN_SEED_EMAIL: "admin@example.test", ADMIN_SEED_PASSWORD: "operator-secret", ADMIN_SEED_NAME: "Admin" },
 }));
 vi.mock("../../src/config", () => ({ config }));
-vi.mock("../../src/lib/auth", () => ({ auth: { api: { signUpEmail: signUp } } }));
+vi.mock("../../src/lib/auth", () => ({ createAdminSeedAuth: () => ({ api: { signUpEmail: signUp } }) }));
 vi.mock("../../src/utils/logger", () => ({ logger: { info: vi.fn(), error: vi.fn() } }));
 import seed from "../../src/db/seeds/users/admin";
 
