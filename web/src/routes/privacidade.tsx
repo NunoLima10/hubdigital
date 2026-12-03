@@ -28,7 +28,7 @@ const sections: LegalSection[] = [
           O responsável pelo tratamento dos dados pessoais é <strong>Nuno Lima</strong>, de
           Mindelo, Cabo Verde, criador e principal responsável pela manutenção do Hub Digital.
           Pode contactar o responsável através de{" "}
-          <a href="mailto:codeisland1460@gmail.com" className="font-medium text-primary underline underline-offset-4">codeisland1460@gmail.com</a>.
+          <a href="mailto:privacidade@hubdigital.cv" className="font-medium text-primary underline underline-offset-4">privacidade@hubdigital.cv</a>.
         </p>
         <p>
           O Hub Digital é um projeto de código aberto. O código pode receber contribuições da
@@ -232,7 +232,7 @@ const sections: LegalSection[] = [
         </LegalList>
         <p>
           Os pedidos são enviados para{" "}
-          <a href="mailto:codeisland1460@gmail.com" className="font-medium text-primary underline underline-offset-4">codeisland1460@gmail.com</a>. Podemos solicitar
+          <a href="mailto:privacidade@hubdigital.cv" className="font-medium text-primary underline underline-offset-4">privacidade@hubdigital.cv</a>. Podemos solicitar
           informação necessária para confirmar a identidade. Também pode apresentar reclamação à
           <LegalLink href="https://www.cnpd.cv/"> Comissão Nacional de Proteção de Dados</LegalLink>.
         </p>
@@ -287,7 +287,7 @@ const sections: LegalSection[] = [
         </p>
         <p>
           Contacto de privacidade:{" "}
-          <a href="mailto:codeisland1460@gmail.com" className="font-medium text-primary underline underline-offset-4">codeisland1460@gmail.com</a>. Consulte também os
+          <a href="mailto:privacidade@hubdigital.cv" className="font-medium text-primary underline underline-offset-4">privacidade@hubdigital.cv</a>. Consulte também os
           nossos <a href="/termos" className="font-medium text-primary underline underline-offset-4">Termos de utilização</a> e a
           <LegalLink href="https://www.cnpd.cv/legislacao/"> legislação publicada pela CNPD</LegalLink>.
         </p>

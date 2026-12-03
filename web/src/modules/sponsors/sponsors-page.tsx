@@ -11,7 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Github, Heart, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 
-const CONTACT_EMAIL = "codeisland1460@gmail.com";
+const CONTACT_EMAIL = "hello@hubdigital.cv";
 const REPO_URL = "https://github.com/NunoLima10/hubdigital";
 const SPONSOR_MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Patrocínio do Hub Digital")}`;
 
