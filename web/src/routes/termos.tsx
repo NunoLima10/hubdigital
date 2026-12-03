@@ -38,7 +38,7 @@ const sections: LegalSection[] = [
         </p>
         <p>
           Para assuntos relacionados com o serviço, suporte, denúncias ou questões jurídicas,
-          contacte <a href="mailto:codeisland1460@gmail.com" className="font-medium text-primary underline underline-offset-4">codeisland1460@gmail.com</a>.
+          contacte <a href="mailto:suporte@hubdigital.cv" className="font-medium text-primary underline underline-offset-4">suporte@hubdigital.cv</a>.
           As contribuições de código feitas por terceiros não tornam esses contribuidores
           responsáveis pela operação da plataforma ou pelo conteúdo publicado pelos utilizadores.
         </p>
@@ -283,7 +283,7 @@ const sections: LegalSection[] = [
         </p>
         <p>
           Contacto para suporte, denúncias e reclamações:{" "}
-          <a href="mailto:codeisland1460@gmail.com" className="font-medium text-primary underline underline-offset-4">codeisland1460@gmail.com</a>.
+          <a href="mailto:suporte@hubdigital.cv" className="font-medium text-primary underline underline-offset-4">suporte@hubdigital.cv</a>.
           Consulte também a nossa <a href="/privacidade" className="font-medium text-primary underline underline-offset-4">Política de Privacidade</a> e a
           <LegalLink href="https://boe.incv.cv/Bulletins/Download/5909"> legislação cabo-verdiana sobre serviços digitais</LegalLink>.
         </p>
