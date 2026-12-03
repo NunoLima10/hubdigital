@@ -20,7 +20,7 @@
         // The Worker serves the API under its own origin at /v1 (src/server.ts)
         // so auth cookies are first-party on workers.dev. Drop it once the
         // site and the API share a domain (staging. / api-staging.).
-        "API_PROXY_TARGET": "https://hubdigital-staging.up.railway.app"
+        "API_PROXY_TARGET": "https://api-staging.hubdigital.cv"
       }
       // "routes": [{ "pattern": "staging.hubdigital.cv", "custom_domain": true }]
     }
