@@ -19,7 +19,9 @@ const authConfig = {
   },
   database: drizzleAdapter(db, { provider: "pg", usePlural: true }),
   emailAndPassword: {
-    enabled: config.AUTH_EMAIL_PASSWORD_ENABLED,
+    // Always on in better-auth; the /v1/auth hook decides who may use it
+    // (see plugins/better-auth.ts). Public sign-up etc. stay blocked there.
+    enabled: true,
     autoSignIn: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
