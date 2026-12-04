@@ -25,7 +25,7 @@ export function SignInForm() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [socialPending, setSocialPending] = useState<"google" | "github" | null>(null);
-  const { emailPasswordEnabled, githubEnabled } = useAuthOptions();
+  const { passwordFormEnabled, githubEnabled } = useAuthOptions();
 
   async function signInWithSocial(provider: "google" | "github") {
     const providerName = provider === "github" ? "GitHub" : "Google";
@@ -100,7 +100,7 @@ export function SignInForm() {
           </Button>
         )}
 
-        {emailPasswordEnabled && (
+        {passwordFormEnabled && (
           <>
             <Divider label="ou" my="md" />
             <form onSubmit={form.onSubmit(handleSubmit)}>

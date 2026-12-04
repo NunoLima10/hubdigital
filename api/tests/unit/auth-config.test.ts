@@ -8,8 +8,8 @@ vi.mock("../../src/config", async (importOriginal) => {
 import { auth, createAdminSeedAuth } from "../../src/lib/auth";
 
 describe("production authentication configuration", () => {
-  it("disables password authentication in Better Auth while keeping Google", () => {
-    expect(auth.options.emailAndPassword.enabled).toBe(false);
+  it("keeps email/password enabled in Better Auth (the route hook gates it) and Google", () => {
+    expect(auth.options.emailAndPassword.enabled).toBe(true);
     expect(auth.options.socialProviders.google).toBeDefined();
     expect(auth.options.socialProviders.github).toBeDefined();
   });
@@ -18,9 +18,7 @@ describe("production authentication configuration", () => {
     expect(auth.options.advanced.crossSubDomainCookies).toEqual({ enabled: true, domain: "hubdigital.cv" });
   });
 
-  it("enables password registration only on the separate CLI bootstrap instance", () => {
-    const seedAuth = createAdminSeedAuth();
-    expect(seedAuth.options.emailAndPassword.enabled).toBe(true);
-    expect(auth.options.emailAndPassword.enabled).toBe(false);
+  it("keeps the CLI bootstrap instance with password enabled", () => {
+    expect(createAdminSeedAuth().options.emailAndPassword.enabled).toBe(true);
   });
 });
