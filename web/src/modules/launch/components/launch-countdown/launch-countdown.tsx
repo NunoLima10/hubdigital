@@ -14,25 +14,42 @@ const ColorBends = lazy(loadColorBends);
 // Brand cobalt (light and dark tokens) for the bands.
 const BEND_COLORS = ["#024bff", "#4d7fff"];
 
-const MINUTE = 60_000;
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** Days, hours and minutes left until `launchAt`, never below zero. */
+/** Fixed zone so the server render and every browser print the same text. */
+const dateFormat = new Intl.DateTimeFormat("pt-PT", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Atlantic/Cape_Verde",
+});
+
+/** E.g. "segunda-feira, 8 de dezembro às 18:00 (hora de Cabo Verde)". */
+export function formatLaunchDate(launchAt: Date) {
+  const parts = Object.fromEntries(dateFormat.formatToParts(launchAt).map((p) => [p.type, p.value]));
+  return `${parts.weekday}, ${parts.day} de ${parts.month} às ${parts.hour}:${parts.minute} (hora de Cabo Verde)`;
+}
+
+/** Days, hours, minutes and seconds left until `launchAt`, never below zero. */
 export function timeLeft(launchAt: Date, now: number) {
   const ms = Math.max(0, launchAt.getTime() - now);
   return {
     done: ms === 0,
     days: Math.floor(ms / DAY),
     hours: Math.floor((ms % DAY) / HOUR),
-    // Round minutes up so the page reads 00:00:01 until the very last minute.
-    minutes: Math.ceil((ms % HOUR) / MINUTE) % 60,
+    minutes: Math.floor((ms % HOUR) / MINUTE),
+    seconds: Math.floor((ms % MINUTE) / SECOND),
   };
 }
 
 /**
  * The page shown instead of the site while it is locked before launch (see
- * modules/launch/components/launch-gate): the brand, a days:hours:minutes
+ * modules/launch/components/launch-gate): the brand, a days:hours:minutes:seconds
  * countdown over animated cobalt bands (React Bits ColorBends).
  *
  * Without a usable date — or once the countdown is over and the site is still
@@ -72,6 +89,7 @@ export function LaunchCountdown({
     { label: left?.days === 1 ? "dia" : "dias", value: left?.days },
     { label: left?.hours === 1 ? "hora" : "horas", value: left?.hours },
     { label: left?.minutes === 1 ? "minuto" : "minutos", value: left?.minutes },
+    { label: left?.seconds === 1 ? "segundo" : "segundos", value: left?.seconds },
   ];
 
   return (
@@ -111,10 +129,10 @@ export function LaunchCountdown({
             aria-live="off"
             aria-label={
               left
-                ? `Abre em ${left.days} dias, ${left.hours} horas e ${left.minutes} minutos`
+                ? `Abre em ${left.days} dias, ${left.hours} horas, ${left.minutes} minutos e ${left.seconds} segundos`
                 : undefined
             }
-            className="mt-10 grid grid-cols-[auto_auto_auto_auto_auto] items-start gap-x-2 sm:gap-x-4 md:mt-14 md:gap-x-6 animate-in fade-in-0 duration-500"
+            className="mt-10 grid grid-cols-[auto_auto_auto_auto_auto_auto_auto] items-start gap-x-1.5 sm:gap-x-4 md:mt-14 md:gap-x-6 animate-in fade-in-0 duration-500"
           >
             {units.map((unit, i) => (
               <Unit key={i} value={unit.value} label={unit.label} colon={i > 0} />
@@ -126,8 +144,19 @@ export function LaunchCountdown({
           </p>
         )}
 
-        <p className="mt-10 max-w-md text-base text-pretty text-white md:mt-14">
-          Descobre o que se está a criar, mostra o que fazes e encontra com quem construir.
+        {showTimer && launchAt && (
+          <p className="mt-8 text-sm font-medium text-white/80 first-letter:uppercase sm:text-base md:mt-10">
+            {formatLaunchDate(launchAt)}
+          </p>
+        )}
+
+        <p
+          className={cn(
+            "max-w-xl text-sm font-medium text-pretty text-white/80 sm:text-base",
+            showTimer && launchAt ? "mt-2" : "mt-8 md:mt-10",
+          )}
+        >
+          Impulsionar a inovação em Cabo Verde: descobrir, partilhar e apoiar projetos e produtos criados por caboverdianos.
         </p>
       </main>
 
@@ -161,14 +190,14 @@ function Unit({
       {colon && (
         <span
           aria-hidden="true"
-          className="flex h-[1em] flex-col justify-center gap-[0.18em] text-[clamp(3rem,13vw,8.5rem)] leading-none"
+          className="flex h-[1em] flex-col justify-center gap-[0.18em] text-[clamp(2.25rem,9vw,6.5rem)] leading-none"
         >
           <span className="mx-auto size-[0.1em] rounded-full bg-white" />
           <span className="mx-auto size-[0.1em] rounded-full bg-white" />
         </span>
       )}
       <span className="flex flex-col items-center">
-        <span className="launch-digits -my-[0.08em] px-[0.06em] py-[0.08em] text-[clamp(3rem,13vw,8.5rem)] leading-none font-extrabold tracking-tight tabular-nums">
+        <span className="launch-digits -my-[0.08em] px-[0.06em] py-[0.08em] text-[clamp(2.25rem,9vw,6.5rem)] leading-none font-extrabold tracking-tight tabular-nums">
           {value === undefined ? "--" : String(value).padStart(2, "0")}
         </span>
         <span className="mt-2 text-xs font-medium tracking-[0.14em] text-white uppercase sm:text-sm md:mt-3">
