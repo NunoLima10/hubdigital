@@ -1,7 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Top level = production (Worker "hubdigital-web").
-  "name": "hubdigital-web",
+  // Top level = production (Worker "hubdigital", same name as
+  // the Cloudflare project, which the build checks against).
+  "name": "hubdigital",
   "compatibility_date": "2026-09-20",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
@@ -11,7 +12,7 @@
   // "routes": [{ "pattern": "hubdigital.cv", "custom_domain": true }],
 
   "env": {
-    // Staging environment (Worker "hubdigital-web-staging"). The Cloudflare
+    // Staging environment (Worker "hubdigital-staging"). The Cloudflare
     // Vite plugin picks it at build time from CLOUDFLARE_ENV, set in
     // .env.staging: `pnpm deploy:staging`. routes and vars are not inherited
     // from the top level.
