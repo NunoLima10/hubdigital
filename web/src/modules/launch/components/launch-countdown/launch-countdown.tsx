@@ -50,7 +50,8 @@ export function timeLeft(launchAt: Date, now: number) {
 /**
  * The page shown instead of the site while it is locked before launch (see
  * modules/launch/components/launch-gate): the brand, a days:hours:minutes:seconds
- * countdown over animated cobalt bands (React Bits ColorBends).
+ * countdown over animated cobalt bands (React Bits ColorBends), with the exact
+ * launch date underneath.
  *
  * Without a usable date — or once the countdown is over and the site is still
  * closed — it says "Em breve" instead of showing a timer.
