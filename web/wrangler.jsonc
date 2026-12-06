@@ -1,7 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Top level = production (Worker "hubdigital-web").
-  "name": "hubdigital-web",
+  // Top level = production (Worker "hubdigital", same name as
+  // the Cloudflare project, which the build checks against).
+  "name": "hubdigital",
   "compatibility_date": "2026-09-20",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
@@ -16,6 +17,9 @@
     // .env.staging: `pnpm deploy:staging`. routes and vars are not inherited
     // from the top level.
     "staging": {
+      // Explicit, so it keeps the existing Worker instead of becoming
+      // "hubdigital-staging" now that the top-level name changed.
+      "name": "hubdigital-web-staging",
       "vars": {
         // The Worker serves the API under its own origin at /v1 (src/server.ts)
         // so auth cookies are first-party on workers.dev. Drop it once the
