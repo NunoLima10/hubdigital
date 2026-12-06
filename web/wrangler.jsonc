@@ -12,14 +12,11 @@
   // "routes": [{ "pattern": "hubdigital.cv", "custom_domain": true }],
 
   "env": {
-    // Staging environment (Worker "hubdigital-web-staging"). The Cloudflare
+    // Staging environment (Worker "hubdigital-staging"). The Cloudflare
     // Vite plugin picks it at build time from CLOUDFLARE_ENV, set in
     // .env.staging: `pnpm deploy:staging`. routes and vars are not inherited
     // from the top level.
     "staging": {
-      // Explicit, so it keeps the existing Worker instead of becoming
-      // "hubdigital-staging" now that the top-level name changed.
-      "name": "hubdigital-web-staging",
       "vars": {
         // The Worker serves the API under its own origin at /v1 (src/server.ts)
         // so auth cookies are first-party on workers.dev. Drop it once the
