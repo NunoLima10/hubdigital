@@ -301,6 +301,10 @@ const raffleRules = [
     text: "O sorteio é feito dentro da plataforma, por código escrito para esse fim e que pode ser auditado publicamente. Não há escolha manual de vencedores.",
   },
   {
+    title: "Prazo para resgatar o prémio",
+    text: "Cada vencedor tem uma semana, a contar do contacto por e-mail, para aceitar e responder. Se recusar ou não responder nesse prazo, perde o prémio e fazemos um novo sorteio, pelo mesmo código, para o prémio (ou prémios) que ficar por atribuir.",
+  },
+  {
     title: "Contas de administrador",
     text: "As contas de administrador da plataforma não participam no sorteio e não contam para o número de contas ativas da meta.",
   },
