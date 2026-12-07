@@ -1,7 +1,8 @@
 import { routeErrorResponses } from "@/shared/schemas";
 import type { DB } from "@/db";
 import { users } from "@/db/schemas";
-import { count, isNull, or, eq, and } from "drizzle-orm";
+import { staffRoleValues } from "@hubdigital/shared";
+import { count, isNull, or, eq, and, notInArray } from "drizzle-orm";
 import { FastifyInstance } from "fastify";
 import { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -16,7 +17,10 @@ export const LAUNCH_CAMPAIGN = { goal: 100, prizes: 5 } as const;
 const MEMO_TTL_MS = 60_000;
 let memo: { users: number; expiresAt: number } | null = null;
 
-/** Accounts that count toward the goal: every account not hard- or shadow-banned. */
+/**
+ * Accounts that count toward the goal: every account that is not hard- or
+ * shadow-banned and not an admin (admin accounts never count, nor can they win).
+ */
 async function countUsers(db: DB): Promise<number> {
   if (memo && memo.expiresAt > Date.now()) return memo.users;
   const [row] = await db
@@ -26,6 +30,7 @@ async function countUsers(db: DB): Promise<number> {
       and(
         or(isNull(users.banned), eq(users.banned, false)),
         isNull(users.shadowBannedAt),
+        or(isNull(users.role), notInArray(users.role, [...staffRoleValues])),
       ),
     );
   const total = Number(row?.total ?? 0);
