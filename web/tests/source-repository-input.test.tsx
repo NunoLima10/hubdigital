@@ -10,7 +10,8 @@ import { ProjectCategories } from "@/modules/submit/ui/container/project-categor
 import { ProjectDestinations } from "@/modules/submit/ui/components/project-destinations/project-destinations";
 import { initialProjectValues } from "@/modules/submit/context/initial-project-values";
 import { createProjectSchema } from "@/modules/submit/hooks/use-create-project";
-import type { CreateProjectInput } from "@/modules/submit/types/project";
+import { draftRecoverySchema, projectToFormValues } from "@/modules/submit/utils/draft";
+import type { CreateProjectInput, Project } from "@/modules/submit/types/project";
 
 vi.mock("@/api/api", () => ({
   API: {
@@ -166,5 +167,37 @@ describe("source repository input on the categories step", () => {
     const error = document.getElementById(input.getAttribute("aria-describedby")!);
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(error?.textContent).toBe("Indica um endereço HTTP ou HTTPS válido, sem credenciais.");
+  });
+});
+
+describe("loading a project with an empty repository link", () => {
+  it("drops the empty repository link and keeps the primary link", () => {
+    const values = projectToFormValues({
+      links: [
+        { id: 1, kind: "repository", url: "  ", label: "", isPrimary: true, referralAttribution: false },
+        { id: 2, kind: "website", url: "https://example.cv", label: "", isPrimary: false, referralAttribution: false },
+      ],
+    } as unknown as Project);
+
+    expect(values.links).toEqual([
+      { id: 2, kind: "website", url: "https://example.cv", label: "", isPrimary: true, referralAttribution: false },
+    ]);
+  });
+
+  it("drops the empty repository link from a browser recovery", () => {
+    const recovery = draftRecoverySchema.parse({
+      values: {
+        ...initialProjectValues,
+        links: [
+          { kind: "repository", url: "", label: "", isPrimary: true, referralAttribution: false },
+          website("https://example.cv"),
+        ],
+      },
+      step: 1,
+      projectId: null,
+      creationKey: "00000000-0000-4000-8000-000000000000",
+    });
+
+    expect(recovery.values.links).toEqual([website("https://example.cv", true)]);
   });
 });

@@ -36,3 +36,14 @@ export function withRepositoryUrl(
     },
   ];
 }
+
+export function withoutBlankRepositoryLinks<T extends ProjectLinkInput>(
+  links: T[],
+): T[] {
+  const blank = links.findIndex(
+    (link) => link.kind === "repository" && !link.url.trim(),
+  );
+  return blank < 0
+    ? links
+    : withoutBlankRepositoryLinks(withoutLinkAt(links, blank));
+}
