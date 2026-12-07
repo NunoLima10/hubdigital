@@ -14,16 +14,17 @@ function withoutLinkAt<T extends ProjectLinkInput>(links: T[], index: number): T
   );
 }
 
-export function withRepositoryUrl(
+export function withoutRepositoryLink(
+  links: ProjectLinkInput[],
+): ProjectLinkInput[] {
+  const index = repositoryLinkIndex(links);
+  return index < 0 ? links : withoutLinkAt(links, index);
+}
+
+export function withRepositoryLink(
   links: ProjectLinkInput[],
   url: string,
 ): ProjectLinkInput[] {
-  const index = repositoryLinkIndex(links);
-  if (!url.trim()) return index < 0 ? links : withoutLinkAt(links, index);
-  if (index >= 0)
-    return links.map((link, position) =>
-      position === index ? { ...link, url } : link,
-    );
   if (links.length >= maxProjectLinks) return links;
   return [
     ...links,

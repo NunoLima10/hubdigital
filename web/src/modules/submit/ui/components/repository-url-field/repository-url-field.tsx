@@ -4,7 +4,8 @@ import type { CreateProjectInput } from "../../../types/project";
 import {
   maxProjectLinks,
   repositoryLinkIndex,
-  withRepositoryUrl,
+  withRepositoryLink,
+  withoutRepositoryLink,
 } from "../../../utils/repository-link";
 
 export function RepositoryUrlField({
@@ -17,6 +18,18 @@ export function RepositoryUrlField({
   const linkErrors = form.formState.errors.links;
   const error = index < 0 ? undefined : linkErrors?.[index]?.url?.message;
   const full = index < 0 && links.length >= maxProjectLinks;
+  function changeUrl(url: string) {
+    const options = { shouldDirty: true, shouldValidate: Boolean(linkErrors) };
+    if (!url.trim()) {
+      form.setValue("links", withoutRepositoryLink(links), options);
+      return;
+    }
+    if (index >= 0) {
+      form.setValue(`links.${index}.url`, url, options);
+      return;
+    }
+    form.setValue("links", withRepositoryLink(links, url), options);
+  }
   return (
     <label className="block min-w-0 space-y-1.5 text-sm font-medium">
       URL do repositório{" "}
@@ -36,12 +49,7 @@ export function RepositoryUrlField({
               ? "repository-url-limit"
               : undefined
         }
-        onChange={(event) =>
-          form.setValue("links", withRepositoryUrl(links, event.target.value), {
-            shouldDirty: true,
-            shouldValidate: Boolean(linkErrors),
-          })
-        }
+        onChange={(event) => changeUrl(event.target.value)}
       />
       {error && (
         <span

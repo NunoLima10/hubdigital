@@ -11,6 +11,7 @@ import { ProjectDestinations } from "@/modules/submit/ui/components/project-dest
 import { initialProjectValues } from "@/modules/submit/context/initial-project-values";
 import { createProjectSchema } from "@/modules/submit/hooks/use-create-project";
 import { draftRecoverySchema, projectToFormValues } from "@/modules/submit/utils/draft";
+import { withRepositoryLink } from "@/modules/submit/utils/repository-link";
 import type { CreateProjectInput, Project } from "@/modules/submit/types/project";
 
 vi.mock("@/api/api", () => ({
@@ -167,6 +168,35 @@ describe("source repository input on the categories step", () => {
     const error = document.getElementById(input.getAttribute("aria-describedby")!);
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(error?.textContent).toBe("Indica um endereço HTTP ou HTTPS válido, sem credenciais.");
+  });
+});
+
+describe("repository URL edge cases", () => {
+  it("does not create a repository link from blank input", async () => {
+    await render();
+
+    await typeUrl(repositoryInput()!, "   ");
+
+    expect(form.getValues("links")).toEqual([]);
+  });
+
+  it("clears the URL error once the URL is corrected", async () => {
+    await render();
+    await typeUrl(repositoryInput()!, "ftp://github.com/hub");
+    await act(async () => {
+      await form.trigger();
+    });
+
+    await typeUrl(repositoryInput()!, "https://github.com/hub");
+
+    expect(repositoryInput()!.getAttribute("aria-invalid")).toBe("false");
+    expect(document.getElementById("repository-url-error")).toBeNull();
+  });
+
+  it("refuses a ninth link", () => {
+    const links = Array.from({ length: 8 }, (_, index) => website(`https://site${index}.cv`, index === 0));
+
+    expect(withRepositoryLink(links, "https://github.com/hub")).toBe(links);
   });
 });
 
