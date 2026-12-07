@@ -18,8 +18,8 @@ export function RepositoryUrlField({
   const linkErrors = form.formState.errors.links;
   const error = index < 0 ? undefined : linkErrors?.[index]?.url?.message;
   const full = index < 0 && links.length >= maxProjectLinks;
-  function changeUrl(url: string) {
-    const options = { shouldDirty: true, shouldValidate: Boolean(linkErrors) };
+  function writeUrl(url: string) {
+    const options = { shouldDirty: true };
     if (!url.trim()) {
       form.setValue("links", withoutRepositoryLink(links), options);
       return;
@@ -29,6 +29,10 @@ export function RepositoryUrlField({
       return;
     }
     form.setValue("links", withRepositoryLink(links, url), options);
+  }
+  function changeUrl(url: string) {
+    writeUrl(url);
+    if (linkErrors) void form.trigger("links");
   }
   return (
     <label className="block min-w-0 space-y-1.5 text-sm font-medium">

@@ -193,6 +193,27 @@ describe("repository URL edge cases", () => {
     expect(document.getElementById("repository-url-error")).toBeNull();
   });
 
+  it("revalidates list errors after editing an existing repository URL", async () => {
+    await render({
+      name: "Hub Digital",
+      shortDescription: "A directory of Cabo Verde projects",
+      availability: "available",
+      projectStage: "live",
+      aiInvolvement: "none",
+      categoryId: 1,
+      links: [website("https://github.com/hub", true)],
+    });
+    await typeUrl(repositoryInput()!, "https://github.com/hub");
+    await act(async () => {
+      await form.trigger();
+    });
+    expect(form.formState.errors.links).toBeDefined();
+
+    await typeUrl(repositoryInput()!, "https://github.com/hub/digital");
+
+    expect(form.formState.errors.links).toBeUndefined();
+  });
+
   it("refuses a ninth link", () => {
     const links = Array.from({ length: 8 }, (_, index) => website(`https://site${index}.cv`, index === 0));
 
