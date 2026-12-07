@@ -267,7 +267,7 @@ function Support() {
 const raffleSteps = [
   ["Cria a tua conta", "Cada pessoa participa uma vez, com uma conta."],
   ["Chegamos aos 100 membros", "O sorteio fica aberto até lá. O progresso está na página inicial."],
-  ["Fazemos o sorteio", "5 vencedores entre os primeiros 100, de acordo com as regras abaixo."],
+  ["Fazemos o sorteio", "Feito dentro da plataforma, por código que pode ser auditado publicamente. 5 vencedores entre os primeiros 100, de acordo com as regras abaixo."],
   ["Anunciamos aqui", "Contactamos cada vencedor pelo e-mail da conta para escolher e registar o seu domínio .cv com a Ola.cv."],
 ] as const;
 
@@ -295,6 +295,14 @@ const raffleRules = [
   {
     title: "Contas válidas",
     text: "Contam apenas contas reais e ativas. Contas falsas ou suspensas à data do sorteio ficam de fora.",
+  },
+  {
+    title: "Sorteio por código, auditável",
+    text: "O sorteio é feito dentro da plataforma, por código escrito para esse fim e que pode ser auditado publicamente. Não há escolha manual de vencedores.",
+  },
+  {
+    title: "Contas de administrador",
+    text: "As contas de administrador da plataforma não participam no sorteio e não contam para o número de contas ativas da meta.",
   },
 ] as const;
 
