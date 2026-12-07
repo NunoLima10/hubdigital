@@ -29,25 +29,26 @@ vi.mock("@tanstack/react-router", () => ({
 let root: Root;
 let container: HTMLDivElement;
 let form: UseFormReturn<CreateProjectInput>;
-let showStep: (step: number) => void;
+let showSteps: (steps: number[]) => void;
 
 function website(url: string, isPrimary = false): ProjectLinkInput {
   return { kind: "website", url, label: "", isPrimary, referralAttribution: false };
 }
 
 function Harness({ defaults }: { defaults: CreateProjectInput }) {
-  const [step, setStep] = useState(1);
-  showStep = setStep;
+  const [steps, setSteps] = useState([1]);
+  showSteps = setSteps;
   form = useForm<CreateProjectInput>({
     defaultValues: defaults,
     resolver: zodResolver(createProjectSchema, undefined, {
       raw: true,
     }) as Resolver<CreateProjectInput>,
   });
-  return step === 0 ? (
-    <ProjectDestinations form={form} />
-  ) : (
-    <ProjectCategories form={form} />
+  return (
+    <>
+      {steps.includes(0) && <ProjectDestinations form={form} />}
+      {steps.includes(1) && <ProjectCategories form={form} />}
+    </>
   );
 }
 
@@ -142,10 +143,22 @@ describe("source repository input on the categories step", () => {
     await render();
     await typeUrl(repositoryInput()!, "https://github.com/hub/digital");
 
-    await act(async () => showStep(0));
+    await act(async () => showSteps([0]));
 
     const urls = [...container.querySelectorAll<HTMLInputElement>('input[name="links.0.url"]')];
     expect(urls.map((input) => input.value)).toEqual(["https://github.com/hub/digital"]);
+  });
+
+  it("keeps the links step input mounted while the repository URL is edited", async () => {
+    await render();
+    await act(async () => showSteps([0, 1]));
+    await typeUrl(repositoryInput()!, "https://github.com/hub");
+    const linksStepInput = container.querySelector<HTMLInputElement>('input[name="links.0.url"]')!;
+
+    await typeUrl(repositoryInput()!, "https://github.com/hub/digital");
+
+    expect(container.querySelector('input[name="links.0.url"]')).toBe(linksStepInput);
+    expect(linksStepInput.value).toBe("https://github.com/hub/digital");
   });
 
   it("does not create a ninth link when eight links already exist", async () => {
@@ -186,6 +199,7 @@ describe("repository URL edge cases", () => {
     await act(async () => {
       await form.trigger();
     });
+    expect(repositoryInput()!.getAttribute("aria-invalid")).toBe("true");
 
     await typeUrl(repositoryInput()!, "https://github.com/hub");
 
