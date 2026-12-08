@@ -1,0 +1,31 @@
+.tile {
+  text-decoration: none;
+  color: inherit;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+
+  &[data-active] {
+    border-color: color-mix(in srgb, var(--tile-color) 45%, var(--mantine-color-default-border));
+  }
+
+  @mixin hover {
+    box-shadow: var(--mantine-shadow-md);
+    transform: translateY(-1px);
+  }
+
+  @mixin hover {
+    .arrow {
+      transform: translateX(2px);
+      color: var(--mantine-color-text);
+    }
+  }
+}
+
+.arrow {
+  color: var(--mantine-color-dimmed);
+  transition:
+    transform 150ms ease,
+    color 150ms ease;
+}

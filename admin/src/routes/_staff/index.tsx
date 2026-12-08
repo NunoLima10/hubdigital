@@ -1,34 +1,56 @@
 import { fetchStats } from "@/api/admin";
 import { PageHeader } from "@/components/page-header/page-header";
+import { StatCard } from "@/components/stat-card/stat-card";
 import { relativeTime } from "@/utils/relative-time";
 import {
   Alert,
+  Badge,
   Card,
-  Grid,
   Group,
-  Loader,
+  Progress,
   SimpleGrid,
+  Skeleton,
   Stack,
   Text,
   ThemeIcon,
   Title,
 } from "@mantine/core";
 import {
+  IconAlertTriangle,
+  IconArrowBigUp,
+  IconArrowRight,
+  IconArrowDownRight,
+  IconArrowUpRight,
+  IconBriefcase,
+  IconCircleCheck,
   IconClipboardCheck,
   IconEyeOff,
   IconFlag,
-  IconTrendingDown,
-  IconTrendingUp,
+  IconLayoutDashboard,
+  IconMessage,
+  IconRocket,
+  IconSend,
+  IconUserPlus,
+  IconUsers,
+  IconWorldUpload,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ReactNode } from "react";
+import classes from "@/app/dashboard.module.css";
 
 export const Route = createFileRoute("/_staff/")({
   component: RouteComponent,
 });
 
-type Metric = { label: string; last: number; previous: number };
+type Metric = {
+  label: string;
+  last: number;
+  previous: number;
+  icon: ReactNode;
+};
+
+const ICON = { size: 18, stroke: 1.75 };
 
 function Delta({ last, previous }: { last: number; previous: number }) {
   const diff = last - previous;
@@ -44,53 +66,103 @@ function Delta({ last, previous }: { last: number; previous: number }) {
   const up = diff > 0;
 
   return (
-    <Group gap={4}>
-      {up ? (
-        <IconTrendingUp size={14} color="var(--mantine-color-teal-6)" />
-      ) : (
-        <IconTrendingDown size={14} color="var(--mantine-color-red-6)" />
-      )}
-      <Text size="xs" c={up ? "teal" : "red"}>
+    <Group gap={6}>
+      <Badge
+        size="sm"
+        color={up ? "teal" : "red"}
+        leftSection={
+          up ? <IconArrowUpRight size={12} /> : <IconArrowDownRight size={12} />
+        }
+        className="tabular"
+      >
         {up ? "+" : ""}
-        {diff} vs. 7 dias antes
+        {diff}
+      </Badge>
+      <Text size="xs" c="dimmed">
+        vs. 7 dias antes
       </Text>
     </Group>
   );
 }
 
-function AlertTile({
+function AttentionTile({
   icon,
   label,
+  hint,
   value,
   to,
   color,
 }: {
   icon: ReactNode;
   label: string;
+  hint: string;
   value: number;
   to: string;
   color: string;
 }) {
+  const active = value > 0;
+
   return (
     <Card
       withBorder
-      padding="md"
+      padding="lg"
       component={Link}
       to={to}
-      style={{ textDecoration: "none" }}
+      className={classes.tile}
+      data-active={active || undefined}
+      style={{ "--tile-color": `var(--mantine-color-${color}-6)` }}
     >
-      <Group gap="sm" wrap="nowrap">
-        <ThemeIcon variant="light" color={color} size="lg">
+      <Group justify="space-between" wrap="nowrap" align="flex-start">
+        <ThemeIcon
+          variant="light"
+          color={active ? color : "gray"}
+          size={42}
+          radius="md"
+        >
           {icon}
         </ThemeIcon>
-        <Stack gap={0}>
-          <Title order={2}>{value}</Title>
-          <Text size="sm" c="dimmed">
-            {label}
-          </Text>
-        </Stack>
+        <IconArrowRight size={16} className={classes.arrow} />
       </Group>
+      <Text fz={32} fw={600} lh={1} mt="md" className="tabular">
+        {value}
+      </Text>
+      <Text size="sm" fw={500} mt={6}>
+        {label}
+      </Text>
+      <Text size="xs" c="dimmed" mt={2}>
+        {hint}
+      </Text>
     </Card>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <Stack gap="xl">
+      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+        {[0, 1, 2].map((key) => (
+          <Skeleton key={key} h={156} radius="lg" />
+        ))}
+      </SimpleGrid>
+      <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
+        {[0, 1, 2, 3, 4].map((key) => (
+          <Skeleton key={key} h={118} radius="lg" />
+        ))}
+      </SimpleGrid>
+    </Stack>
+  );
+}
+
+function SectionTitle({ children, hint }: { children: ReactNode; hint?: string }) {
+  return (
+    <Group gap="xs" align="baseline">
+      <Title order={4}>{children}</Title>
+      {hint && (
+        <Text size="sm" c="dimmed">
+          {hint}
+        </Text>
+      )}
+    </Group>
   );
 }
 
@@ -100,108 +172,169 @@ function RouteComponent() {
     queryFn: fetchStats,
   });
 
-  if (isPending) return <Loader />;
+  const header = (
+    <PageHeader
+      icon={<IconLayoutDashboard size={22} />}
+      title="Visão geral"
+      description="Atividade dos últimos 7 dias, comparada com os 7 anteriores."
+    />
+  );
+
+  if (isPending) {
+    return (
+      <>
+        {header}
+        <DashboardSkeleton />
+      </>
+    );
+  }
 
   if (error || !data) {
     return (
-      <Alert color="red" variant="light">
-        Não foi possível carregar as métricas.
-      </Alert>
+      <>
+        {header}
+        <Alert
+          color="red"
+          variant="light"
+          icon={<IconAlertTriangle size={18} />}
+          title="Erro"
+        >
+          Não foi possível carregar as métricas.
+        </Alert>
+      </>
     );
   }
 
   const metrics: Metric[] = [
-    { label: "Registos", last: data.last7.signups, previous: data.previous7.signups },
+    {
+      label: "Registos",
+      last: data.last7.signups,
+      previous: data.previous7.signups,
+      icon: <IconUserPlus {...ICON} />,
+    },
     {
       label: "Submissões",
       last: data.last7.submissions,
       previous: data.previous7.submissions,
+      icon: <IconSend {...ICON} />,
     },
     {
       label: "Publicações",
       last: data.last7.publishes,
       previous: data.previous7.publishes,
+      icon: <IconWorldUpload {...ICON} />,
     },
     {
       label: "Comentários",
       last: data.last7.comments,
       previous: data.previous7.comments,
+      icon: <IconMessage {...ICON} />,
     },
-    { label: "Votos", last: data.last7.upvotes, previous: data.previous7.upvotes },
+    {
+      label: "Votos",
+      last: data.last7.upvotes,
+      previous: data.previous7.upvotes,
+      icon: <IconArrowBigUp {...ICON} />,
+    },
   ];
+
+  const publishedShare =
+    data.totals.projects > 0
+      ? Math.round((data.totals.published / data.totals.projects) * 100)
+      : 0;
 
   return (
     <>
-      <PageHeader
-        title="Visão geral"
-        description="Atividade dos últimos 7 dias, comparada com os 7 anteriores."
-      />
+      {header}
 
       <Stack gap="xl">
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-          <AlertTile
-            icon={<IconClipboardCheck size={20} />}
-            label={
-              data.queue.oldestQueuedAt
-                ? `na fila · mais antigo ${relativeTime(data.queue.oldestQueuedAt)}`
-                : "na fila de revisão"
-            }
-            value={data.queue.pending}
-            to="/queue"
-            color={data.queue.pending > 0 ? "yellow" : "gray"}
-          />
-          <AlertTile
-            icon={<IconFlag size={20} />}
-            label="relatórios por resolver"
-            value={data.openReports}
-            to="/reports"
-            color={data.openReports > 0 ? "red" : "gray"}
-          />
-          <AlertTile
-            icon={<IconEyeOff size={20} />}
-            label="projetos e contas ocultados"
-            value={data.hiddenProjects + data.hiddenUsers}
-            to="/projects"
-            color="orange"
-          />
-        </SimpleGrid>
+        <Stack gap="sm">
+          <SectionTitle>Precisa de atenção</SectionTitle>
+          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+            <AttentionTile
+              icon={<IconClipboardCheck size={22} />}
+              label="Na fila de revisão"
+              hint={
+                data.queue.oldestQueuedAt
+                  ? `Mais antigo ${relativeTime(data.queue.oldestQueuedAt)}`
+                  : "Nada à espera de revisão"
+              }
+              value={data.queue.pending}
+              to="/queue"
+              color="yellow"
+            />
+            <AttentionTile
+              icon={<IconFlag size={22} />}
+              label="Relatórios por resolver"
+              hint={
+                data.openReports > 0
+                  ? "Denúncias submetidas no site"
+                  : "Sem denúncias abertas"
+              }
+              value={data.openReports}
+              to="/reports"
+              color="red"
+            />
+            <AttentionTile
+              icon={<IconEyeOff size={22} />}
+              label="Projetos e contas ocultados"
+              hint={`${data.hiddenProjects} projeto(s) · ${data.hiddenUsers} conta(s)`}
+              value={data.hiddenProjects + data.hiddenUsers}
+              to="/projects"
+              color="orange"
+            />
+          </SimpleGrid>
+        </Stack>
 
         <Stack gap="sm">
-          <Title order={5}>Últimos 7 dias</Title>
-          <SimpleGrid cols={{ base: 2, sm: 5 }} spacing="md">
+          <SectionTitle hint="vs. os 7 dias anteriores">Últimos 7 dias</SectionTitle>
+          <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md">
             {metrics.map((metric) => (
-              <Card key={metric.label} withBorder padding="md">
-                <Stack gap={2}>
-                  <Text size="sm" c="dimmed">
-                    {metric.label}
-                  </Text>
-                  <Title order={3}>{metric.last}</Title>
-                  <Delta last={metric.last} previous={metric.previous} />
-                </Stack>
-              </Card>
+              <StatCard
+                key={metric.label}
+                label={metric.label}
+                value={metric.last}
+                icon={metric.icon}
+                color="primary"
+                footer={<Delta last={metric.last} previous={metric.previous} />}
+              />
             ))}
           </SimpleGrid>
         </Stack>
 
         <Stack gap="sm">
-          <Title order={5}>Totais</Title>
-          <Grid>
-            {[
-              { label: "Utilizadores", value: data.totals.users },
-              { label: "Responsáveis", value: data.totals.publishers },
-              { label: "Projetos", value: data.totals.projects },
-              { label: "Publicados", value: data.totals.published },
-            ].map((total) => (
-              <Grid.Col key={total.label} span={{ base: 6, sm: 3 }}>
-                <Card withBorder padding="md">
-                  <Text size="sm" c="dimmed">
-                    {total.label}
+          <SectionTitle>Totais</SectionTitle>
+          <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md">
+            <StatCard
+              label="Utilizadores"
+              value={data.totals.users}
+              icon={<IconUsers {...ICON} />}
+            />
+            <StatCard
+              label="Responsáveis"
+              value={data.totals.publishers}
+              icon={<IconBriefcase {...ICON} />}
+            />
+            <StatCard
+              label="Projetos"
+              value={data.totals.projects}
+              icon={<IconRocket {...ICON} />}
+            />
+            <StatCard
+              label="Publicados"
+              value={data.totals.published}
+              icon={<IconCircleCheck {...ICON} />}
+              color="teal"
+              footer={
+                <Stack gap={4}>
+                  <Progress value={publishedShare} color="teal" size="sm" />
+                  <Text size="xs" c="dimmed">
+                    {publishedShare}% dos projetos
                   </Text>
-                  <Title order={3}>{total.value}</Title>
-                </Card>
-              </Grid.Col>
-            ))}
-          </Grid>
+                </Stack>
+              }
+            />
+          </SimpleGrid>
         </Stack>
       </Stack>
     </>

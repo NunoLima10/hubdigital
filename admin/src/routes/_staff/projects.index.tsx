@@ -1,5 +1,8 @@
 import { fetchCategories, fetchProjects, type ProjectQuery } from "@/api/admin";
 import { ProjectLink } from "@/components/entity-link/entity-link";
+import { EmptyState } from "@/components/empty-state/empty-state";
+import { ProjectAvatar, UserAvatar } from "@/components/entity-avatar/entity-avatar";
+import { FilterBar } from "@/components/filter-bar/filter-bar";
 import { PageHeader } from "@/components/page-header/page-header";
 import {
   HiddenBadge,
@@ -8,6 +11,7 @@ import {
 import { relativeTime } from "@/utils/relative-time";
 import { projectStatusValues } from "@hubdigital/shared";
 import {
+  Badge,
   Card,
   Group,
   Loader,
@@ -18,7 +22,13 @@ import {
   TextInput,
 } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
-import { IconSearch } from "@tabler/icons-react";
+import {
+  IconArrowBigUp,
+  IconMessage,
+  IconRocket,
+  IconSearchOff,
+  IconSearch,
+} from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -81,68 +91,67 @@ function RouteComponent() {
   return (
     <>
       <PageHeader
+        icon={<IconRocket size={22} />}
         title="Projetos"
         description="Tudo, incluindo rascunhos, ocultados e eliminados."
         action={
-          <Text size="sm" c="dimmed">
+          <Badge size="lg" variant="default" className="tabular">
             {total} resultado{total === 1 ? "" : "s"}
-          </Text>
+          </Badge>
         }
       />
 
-      <Card withBorder padding="md" mb="md">
-        <Group gap="sm" wrap="wrap">
-          <TextInput
-            placeholder="Nome, descrição ou slug"
-            leftSection={<IconSearch size={16} />}
-            value={search}
-            onChange={(event) => {
-              setSearch(event.currentTarget.value);
-              setPage(1);
-            }}
-            style={{ flex: 1, minWidth: 220 }}
-          />
-          <Select
-            data={statusOptions}
-            value={status}
-            onChange={(value) => {
-              setStatus(value ?? "");
-              setPage(1);
-            }}
-            w={180}
-            allowDeselect={false}
-          />
-          <Select
-            data={visibilityOptions}
-            value={visibility}
-            onChange={(value) => {
-              setVisibility(value ?? "");
-              setPage(1);
-            }}
-            w={170}
-            allowDeselect={false}
-          />
-          <Select
-            placeholder="Categoria"
-            data={[
-              { value: "", label: "Todas as categorias" },
-              ...(categories ?? []).map((category) => ({
-                value: String(category.id),
-                label: category.name,
-              })),
-            ]}
-            value={categoryId}
-            onChange={(value) => {
-              setCategoryId(value ?? "");
-              setPage(1);
-            }}
-            w={200}
-            allowDeselect={false}
-          />
-        </Group>
-      </Card>
+      <FilterBar>
+        <TextInput
+          placeholder="Nome, descrição ou slug"
+          leftSection={<IconSearch size={16} />}
+          value={search}
+          onChange={(event) => {
+            setSearch(event.currentTarget.value);
+            setPage(1);
+          }}
+          style={{ flex: 1, minWidth: 220 }}
+        />
+        <Select
+          data={statusOptions}
+          value={status}
+          onChange={(value) => {
+            setStatus(value ?? "");
+            setPage(1);
+          }}
+          w={180}
+          allowDeselect={false}
+        />
+        <Select
+          data={visibilityOptions}
+          value={visibility}
+          onChange={(value) => {
+            setVisibility(value ?? "");
+            setPage(1);
+          }}
+          w={170}
+          allowDeselect={false}
+        />
+        <Select
+          placeholder="Categoria"
+          data={[
+            { value: "", label: "Todas as categorias" },
+            ...(categories ?? []).map((category) => ({
+              value: String(category.id),
+              label: category.name,
+            })),
+          ]}
+          value={categoryId}
+          onChange={(value) => {
+            setCategoryId(value ?? "");
+            setPage(1);
+          }}
+          w={200}
+          allowDeselect={false}
+        />
+      </FilterBar>
 
-      <Card withBorder padding={0}>
+      <Card withBorder padding={0} style={{ overflow: "hidden" }}>
         {isPending ? (
           <Group justify="center" p="xl">
             <Loader />
@@ -164,15 +173,36 @@ function RouteComponent() {
                 {data?.data.map((project) => (
                   <Table.Tr key={project.id}>
                     <Table.Td>
-                      <ProjectLink id={project.id} size="sm" fw={500}>
-                        {project.name}
-                      </ProjectLink>
-                      <Text size="xs" c="dimmed">
-                        {project.slug}
-                      </Text>
+                      <Group gap="sm" wrap="nowrap">
+                        <ProjectAvatar
+                          name={project.name}
+                          logoUrl={project.logoUrl}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <ProjectLink id={project.id} size="sm" fw={600}>
+                            {project.name}
+                          </ProjectLink>
+                          <Text size="xs" c="dimmed" truncate>
+                            /{project.slug}
+                          </Text>
+                        </div>
+                      </Group>
                     </Table.Td>
                     <Table.Td>
-                      <Text size="sm">{project.publisher?.user.name ?? "—"}</Text>
+                      {project.publisher ? (
+                        <Group gap="xs" wrap="nowrap">
+                          <UserAvatar
+                            name={project.publisher.user.name}
+                            image={project.publisher.user.image}
+                            size={24}
+                          />
+                          <Text size="sm">{project.publisher.user.name}</Text>
+                        </Group>
+                      ) : (
+                        <Text size="sm" c="dimmed">
+                          —
+                        </Text>
+                      )}
                     </Table.Td>
                     <Table.Td>
                       <Group gap={4}>
@@ -180,8 +210,22 @@ function RouteComponent() {
                         {project.shadowBannedAt && <HiddenBadge size="sm" />}
                       </Group>
                     </Table.Td>
-                    <Table.Td>{project.upvoteCount}</Table.Td>
-                    <Table.Td>{project.commentCount}</Table.Td>
+                    <Table.Td>
+                      <Group gap={4} wrap="nowrap" c="dimmed">
+                        <IconArrowBigUp size={15} />
+                        <Text size="sm" c="var(--mantine-color-text)" className="tabular">
+                          {project.upvoteCount}
+                        </Text>
+                      </Group>
+                    </Table.Td>
+                    <Table.Td>
+                      <Group gap={4} wrap="nowrap" c="dimmed">
+                        <IconMessage size={15} />
+                        <Text size="sm" c="var(--mantine-color-text)" className="tabular">
+                          {project.commentCount}
+                        </Text>
+                      </Group>
+                    </Table.Td>
                     <Table.Td>
                       <Text size="xs" c="dimmed">
                         {relativeTime(project.createdAt)}
@@ -192,9 +236,12 @@ function RouteComponent() {
                 {data?.data.length === 0 && (
                   <Table.Tr>
                     <Table.Td colSpan={6}>
-                      <Text size="sm" c="dimmed" ta="center" py="lg">
-                        Nenhum projeto corresponde a estes filtros.
-                      </Text>
+                      <EmptyState
+                        compact
+                        icon={<IconSearchOff size={20} />}
+                        title="Sem resultados"
+                        description="Nenhum projeto corresponde a estes filtros."
+                      />
                     </Table.Td>
                   </Table.Tr>
                 )}

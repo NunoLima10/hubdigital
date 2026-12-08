@@ -10,12 +10,15 @@ import {
   ProjectLink,
   UserLink,
 } from "@/components/entity-link/entity-link";
+import { EmptyState } from "@/components/empty-state/empty-state";
+import { UserAvatar } from "@/components/entity-avatar/entity-avatar";
 import { ReasonModal } from "@/components/reason-modal/reason-modal";
 import { CommentStateBadge } from "@/components/status-badge/status-badge";
 import { relativeTime } from "@/utils/relative-time";
 import { MODERATION_BULK_MAX } from "@hubdigital/shared";
 import {
   ActionIcon,
+  Badge,
   Button,
   Checkbox,
   Group,
@@ -29,9 +32,11 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
-  IconDotsVertical,
+  IconArrowBackUp,
+  IconDots,
   IconEye,
   IconEyeOff,
+  IconMessageOff,
   IconTrash,
 } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -147,8 +152,20 @@ export function CommentsTable({
       {filters}
 
       {selected.length > 0 && (
-        <Group gap="xs">
-          <Text size="sm">{selected.length} selecionado(s)</Text>
+        <Group
+          gap="xs"
+          px="sm"
+          py="xs"
+          mx="sm"
+          bg="var(--mantine-primary-color-light)"
+          style={{ borderRadius: "var(--mantine-radius-md)" }}
+        >
+          <Badge variant="filled" className="tabular">
+            {selected.length}
+          </Badge>
+          <Text size="sm" fw={500} mr="auto">
+            selecionado(s)
+          </Text>
           <Button
             size="xs"
             variant="light"
@@ -232,18 +249,26 @@ export function CommentsTable({
                   />
                 </Table.Td>
                 <Table.Td>
-                  <Stack gap={2}>
-                    <Text size="sm" lineClamp={3}>
+                  <Stack gap={4}>
+                    <Text
+                      size="sm"
+                      lineClamp={3}
+                      c={comment.state === "deleted" ? "dimmed" : undefined}
+                      td={comment.state === "deleted" ? "line-through" : undefined}
+                    >
                       {comment.body}
                     </Text>
-                    <Group gap="xs">
+                    <Group gap={6}>
                       <Text size="xs" c="dimmed">
                         {relativeTime(comment.createdAt)}
                       </Text>
                       {comment.parentId && (
-                        <Text size="xs" c="dimmed">
-                          · resposta
-                        </Text>
+                        <Group gap={2} c="dimmed">
+                          <IconArrowBackUp size={12} />
+                          <Text size="xs" c="dimmed">
+                            resposta
+                          </Text>
+                        </Group>
                       )}
                     </Group>
                     {comment.moderationReason && (
@@ -255,13 +280,21 @@ export function CommentsTable({
                 </Table.Td>
                 <Table.Td>
                   {comment.author ? (
-                    <Group gap={4}>
-                      <UserLink id={comment.author.id} size="sm">
+                    <Group gap="xs" wrap="nowrap">
+                      <UserAvatar
+                        name={comment.author.name}
+                        image={comment.author.image}
+                        size={24}
+                      />
+                      <UserLink id={comment.author.id} size="sm" fw={500}>
                         {comment.author.name}
                       </UserLink>
                       {comment.authorShadowBanned && (
                         <Tooltip label="Conta ocultada">
-                          <IconEyeOff size={14} />
+                          <IconEyeOff
+                            size={14}
+                            color="var(--mantine-color-orange-6)"
+                          />
                         </Tooltip>
                       )}
                     </Group>
@@ -273,7 +306,7 @@ export function CommentsTable({
                 </Table.Td>
                 {!projectId && (
                   <Table.Td>
-                    <ProjectLink id={comment.projectId} size="sm">
+                    <ProjectLink id={comment.projectId} size="sm" fw={500}>
                       {comment.projectName}
                     </ProjectLink>
                   </Table.Td>
@@ -285,8 +318,8 @@ export function CommentsTable({
                   {comment.state !== "deleted" && (
                     <Menu position="bottom-end" withArrow>
                       <Menu.Target>
-                        <ActionIcon variant="subtle" aria-label="Ações">
-                          <IconDotsVertical size={16} />
+                        <ActionIcon aria-label="Ações">
+                          <IconDots size={16} />
                         </ActionIcon>
                       </Menu.Target>
                       <Menu.Dropdown>
@@ -321,9 +354,12 @@ export function CommentsTable({
             {rows.length === 0 && (
               <Table.Tr>
                 <Table.Td colSpan={projectId ? 5 : 6}>
-                  <Text size="sm" c="dimmed" ta="center" py="lg">
-                    Nenhum comentário.
-                  </Text>
+                  <EmptyState
+                    compact
+                    icon={<IconMessageOff size={20} />}
+                    title="Nenhum comentário"
+                    description="Não há comentários para mostrar aqui."
+                  />
                 </Table.Td>
               </Table.Tr>
             )}
@@ -332,7 +368,7 @@ export function CommentsTable({
       </Table.ScrollContainer>
 
       {total > PAGE_SIZE && (
-        <Group justify="center">
+        <Group justify="center" pb="sm">
           <Pagination
             value={page}
             onChange={setPage}

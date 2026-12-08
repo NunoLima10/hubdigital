@@ -18,7 +18,6 @@
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  min-height: clamp(24rem, 80dvh, 32rem);
   padding: 0;
 }
 
@@ -35,10 +34,24 @@
 .contendWithoutImage {
   flex: 1 1 100%;
   width: 100%;
-  padding: 1.25rem;
+  padding: 2rem;
 
   @media (max-width: 62em) {
-    padding: 1rem;
+    padding: 1.5rem;
+  }
+}
+
+.mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  color: #fff;
+  background: #0a0a0a;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+
+  @mixin dark {
+    color: #0a0a0a;
+    background: #fafafa;
   }
 }
 

@@ -1,5 +1,8 @@
 import { fetchUsers, type UserQuery } from "@/api/admin";
 import { UserLink } from "@/components/entity-link/entity-link";
+import { EmptyState } from "@/components/empty-state/empty-state";
+import { UserAvatar } from "@/components/entity-avatar/entity-avatar";
+import { FilterBar } from "@/components/filter-bar/filter-bar";
 import { PageHeader } from "@/components/page-header/page-header";
 import {
   BannedBadge,
@@ -18,7 +21,13 @@ import {
   TextInput,
 } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
-import { IconSearch } from "@tabler/icons-react";
+import {
+  IconSearch,
+  IconSearchOff,
+  IconShield,
+  IconUser,
+  IconUsers,
+} from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -59,41 +68,40 @@ function RouteComponent() {
   return (
     <>
       <PageHeader
+        icon={<IconUsers size={22} />}
         title="Utilizadores"
         description="Contas, papéis e sanções."
         action={
-          <Text size="sm" c="dimmed">
+          <Badge size="lg" variant="default" className="tabular">
             {total} conta{total === 1 ? "" : "s"}
-          </Text>
+          </Badge>
         }
       />
 
-      <Card withBorder padding="md" mb="md">
-        <Group gap="sm">
-          <TextInput
-            placeholder="Nome ou email"
-            leftSection={<IconSearch size={16} />}
-            value={search}
-            onChange={(event) => {
-              setSearch(event.currentTarget.value);
-              setPage(1);
-            }}
-            style={{ flex: 1, minWidth: 220 }}
-          />
-          <Select
-            data={stateOptions}
-            value={state}
-            onChange={(value) => {
-              setState(value ?? "");
-              setPage(1);
-            }}
-            w={200}
-            allowDeselect={false}
-          />
-        </Group>
-      </Card>
+      <FilterBar>
+        <TextInput
+          placeholder="Nome ou email"
+          leftSection={<IconSearch size={16} />}
+          value={search}
+          onChange={(event) => {
+            setSearch(event.currentTarget.value);
+            setPage(1);
+          }}
+          style={{ flex: 1, minWidth: 220 }}
+        />
+        <Select
+          data={stateOptions}
+          value={state}
+          onChange={(value) => {
+            setState(value ?? "");
+            setPage(1);
+          }}
+          w={200}
+          allowDeselect={false}
+        />
+      </FilterBar>
 
-      <Card withBorder padding={0}>
+      <Card withBorder padding={0} style={{ overflow: "hidden" }}>
         {isPending ? (
           <Group justify="center" p="xl">
             <Loader />
@@ -115,28 +123,44 @@ function RouteComponent() {
                 {data?.data.map((user) => (
                   <Table.Tr key={user.id}>
                     <Table.Td>
-                      <Group gap={6}>
-                        <UserLink id={user.id} size="sm" fw={500}>
-                          {user.name}
-                        </UserLink>
-                        {user.shadowBannedAt && <HiddenBadge size="sm" />}
-                        {user.banned && <BannedBadge size="sm" />}
+                      <Group gap="sm" wrap="nowrap">
+                        <UserAvatar
+                          name={user.name}
+                          image={user.image}
+                          size={36}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <Group gap={6}>
+                            <UserLink id={user.id} size="sm" fw={600}>
+                              {user.name}
+                            </UserLink>
+                            {user.shadowBannedAt && <HiddenBadge size="sm" />}
+                            {user.banned && <BannedBadge size="sm" />}
+                          </Group>
+                          <Text size="xs" c="dimmed">
+                            {user.email}
+                          </Text>
+                        </div>
                       </Group>
-                      <Text size="xs" c="dimmed">
-                        {user.email}
-                      </Text>
                     </Table.Td>
                     <Table.Td>
                       <Badge
                         variant="light"
-                        color={user.role === "admin" ? "red" : "gray"}
+                        color={user.role === "admin" ? "primary" : "gray"}
+                        leftSection={
+                          user.role === "admin" ? (
+                            <IconShield size={12} />
+                          ) : (
+                            <IconUser size={12} />
+                          )
+                        }
                       >
                         {user.role === "admin" ? "Admin" : "Utilizador"}
                       </Badge>
                     </Table.Td>
-                    <Table.Td>{user.projectCount}</Table.Td>
-                    <Table.Td>{user.commentCount}</Table.Td>
-                    <Table.Td>{user.upvoteCount}</Table.Td>
+                    <Table.Td className="tabular">{user.projectCount}</Table.Td>
+                    <Table.Td className="tabular">{user.commentCount}</Table.Td>
+                    <Table.Td className="tabular">{user.upvoteCount}</Table.Td>
                     <Table.Td>
                       <Text size="xs" c="dimmed">
                         {relativeTime(user.createdAt)}
@@ -147,9 +171,12 @@ function RouteComponent() {
                 {data?.data.length === 0 && (
                   <Table.Tr>
                     <Table.Td colSpan={6}>
-                      <Text size="sm" c="dimmed" ta="center" py="lg">
-                        Nenhuma conta corresponde a estes filtros.
-                      </Text>
+                      <EmptyState
+                        compact
+                        icon={<IconSearchOff size={20} />}
+                        title="Sem resultados"
+                        description="Nenhuma conta corresponde a estes filtros."
+                      />
                     </Table.Td>
                   </Table.Tr>
                 )}

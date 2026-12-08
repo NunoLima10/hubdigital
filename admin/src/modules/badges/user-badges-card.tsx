@@ -1,15 +1,14 @@
+import { SectionCard } from "@/components/section-card/section-card";
 import { grantBadge, revokeBadge } from "@/api/admin";
 import { relativeTime } from "@/utils/relative-time";
 import {
   ActionIcon,
   Badge,
   Button,
-  Card,
   Group,
   Select,
   Stack,
   Text,
-  Title,
   Tooltip,
 } from "@mantine/core";
 import {
@@ -18,7 +17,7 @@ import {
   type AwardedBadge,
   type BadgeKey,
 } from "@hubdigital/shared";
-import { IconAward, IconTrash } from "@tabler/icons-react";
+import { IconAward, IconTrash, IconMedal } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -67,14 +66,26 @@ export function UserBadgesCard({
   });
 
   return (
-    <Card withBorder padding="lg">
+    <SectionCard
+      title="Distintivos"
+      icon={<IconMedal size={16} />}
+      action={
+        badges.length > 0 && (
+          <Badge variant="default" className="tabular">
+            {badges.length}
+          </Badge>
+        )
+      }
+    >
       <Stack gap="sm">
-        <Title order={5}>Distintivos</Title>
 
         {badges.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            Ainda não tem distintivos.
-          </Text>
+          <Group gap="xs" c="dimmed">
+            <IconMedal size={16} />
+            <Text size="sm" c="dimmed">
+              Ainda não tem distintivos.
+            </Text>
+          </Group>
         ) : (
           <Stack gap="xs">
             {badges.map((awarded) => {
@@ -134,6 +145,6 @@ export function UserBadgesCard({
           </Group>
         )}
       </Stack>
-    </Card>
+    </SectionCard>
   );
 }

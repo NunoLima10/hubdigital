@@ -1,45 +1,54 @@
 .link {
   display: flex;
   align-items: center;
+  gap: var(--mantine-spacing-sm);
   text-decoration: none;
   font-size: var(--mantine-font-size-sm);
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-sm);
   font-weight: 500;
-  color: var(--mantine-color-dimmed);
+  line-height: 1;
+  height: 36px;
+  padding: 0 var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 
   @mixin hover {
-    border-radius: var(--mantine-radius-sm);
     background-color: var(--mantine-color-default-hover);
+    color: var(--mantine-color-text);
   }
-}
 
-.active {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  /* font-size: var(--mantine-font-size-sm); */
-
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-default);
-  font-weight: 500;
-  background-color: var(--mantine-primary-color-light);
-  color: var(--mantine-primary-color-filled-hover);
-
-  @mixin hover {
+  &[data-status="active"] {
     background-color: var(--mantine-primary-color-light);
-    color: var(--mantine-primary-color-filled-hover);
+    color: var(--mantine-primary-color-light-color);
+    font-weight: 600;
+
+    @mixin dark {
+      background-color: color-mix(in srgb, var(--mantine-primary-color-filled) 22%, transparent);
+    }
+  }
+
+  &[data-status="active"] .icon {
+    color: var(--mantine-primary-color-light-color);
+  }
+
+  &[data-disabled] {
+    opacity: 0.35;
+    pointer-events: none;
   }
 }
 
-.disabled{
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  font-size: var(--mantine-font-size-sm);
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-sm);
-  font-weight: 500;
+.icon {
+  display: inline-flex;
   color: var(--mantine-color-dimmed);
-  opacity: 0.3;
+  flex-shrink: 0;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

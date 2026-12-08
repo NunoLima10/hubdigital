@@ -1,6 +1,8 @@
 import { relativeTime } from "@/utils/relative-time";
 import type { AuditEntryView } from "@hubdigital/shared";
-import { Stack, Text, Timeline } from "@mantine/core";
+import { Group, Stack, Text, Timeline } from "@mantine/core";
+import { IconHistory } from "@tabler/icons-react";
+import { UserAvatar } from "../entity-avatar/entity-avatar";
 
 const actionLabels: Record<string, string> = {
   "project.approve": "Aprovou o projeto",
@@ -28,29 +30,54 @@ export function actionLabel(action: string) {
   return actionLabels[action] ?? action;
 }
 
+function toneFor(action: string) {
+  const verb = action.split(".")[1] ?? "";
+  if (/^(approve|restore|unshadow_ban|unhide|trust|badge_grant)$/.test(verb))
+    return "teal";
+  if (/^(reject|delete|unpublish|badge_revoke|untrust)$/.test(verb)) return "red";
+  if (/^(shadow_ban|hide)$/.test(verb)) return "orange";
+  return "gray";
+}
+
 export function AuditHistory({ entries }: { entries: AuditEntryView[] }) {
   if (entries.length === 0) {
     return (
-      <Text size="sm" c="dimmed">
-        Ainda não há ações registadas.
-      </Text>
+      <Group gap="xs" c="dimmed">
+        <IconHistory size={16} />
+        <Text size="sm" c="dimmed">
+          Ainda não há ações registadas.
+        </Text>
+      </Group>
     );
   }
 
   return (
-    <Timeline bulletSize={12} lineWidth={1}>
+    <Timeline bulletSize={14} lineWidth={2}>
       {entries.map((entry) => (
-        <Timeline.Item key={entry.id}>
-          <Stack gap={2}>
-            <Text size="sm">{actionLabel(entry.action)}</Text>
+        <Timeline.Item key={entry.id} color={toneFor(entry.action)}>
+          <Stack gap={4}>
+            <Text size="sm" fw={500} lh={1.3}>
+              {actionLabel(entry.action)}
+            </Text>
             {entry.reason && (
-              <Text size="sm" c="dimmed" fs="italic">
-                «{entry.reason}»
+              <Text
+                size="sm"
+                c="dimmed"
+                px="xs"
+                py={4}
+                style={{
+                  borderLeft: "2px solid var(--mantine-color-default-border)",
+                }}
+              >
+                {entry.reason}
               </Text>
             )}
-            <Text size="xs" c="dimmed">
-              {entry.actor.name} · {relativeTime(entry.createdAt)}
-            </Text>
+            <Group gap={6}>
+              <UserAvatar name={entry.actor.name} image={null} size={18} />
+              <Text size="xs" c="dimmed">
+                {entry.actor.name} · {relativeTime(entry.createdAt)}
+              </Text>
+            </Group>
           </Stack>
         </Timeline.Item>
       ))}

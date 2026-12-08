@@ -1,4 +1,5 @@
-import { Card, Flex, Group, Image, Stack, Text, Title } from "@mantine/core";
+import { LogoMark } from "@/components/brand-logo/brand-logo";
+import { Card, Center, Flex, Group, Image, Stack, Text, Title } from "@mantine/core";
 import type { PropsWithChildren, ReactNode } from "react";
 import classes from "./auth-card.module.css";
 
@@ -24,10 +25,13 @@ export function AuthCard({
 
   return (
     <Stack className={rootClass}>
-      <Card className={classes.card} withBorder>
+      <Card className={classes.card} withBorder shadow="md" radius="lg">
         <Stack className={contentClass}>
-          <Stack gap="none" align="center">
-            <Group gap="xs" justify="center">
+          <Stack gap="xs" align="center" mb="xs">
+            <Center className={classes.mark}>
+              <LogoMark size={26} />
+            </Center>
+            <Group gap="xs" justify="center" mt={4}>
               <Title order={3}>{title}</Title>
               {badge}
             </Group>
