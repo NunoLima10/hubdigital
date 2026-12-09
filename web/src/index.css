@@ -313,6 +313,29 @@
 }
 
 /*
+ * Thin, theme-aware scrollbar for horizontal strips (project gallery
+ * thumbnails). Replaces the browser's default scrollbar with a discreet
+ * one that follows the active theme in Chromium/Safari and Firefox.
+ */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: var(--border);
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted-foreground);
+}
+
+/*
  * Badge artwork (components/badge/badge-medal.tsx). Static by default; an
  * ancestor with .badge-intro plays the staged entry, and .badge-hover sweeps
  * the glint on hover or focus. Each decorated part reads its start time from

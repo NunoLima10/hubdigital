@@ -27,6 +27,7 @@ export function ProjectGallery({
   const [lightboxImage, setLightboxImage] = useState<number | null>(null);
   const touchStart = useRef<number | undefined>(undefined);
   const lightboxTouchStart = useRef<number | undefined>(undefined);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
     setActive((current) => Math.min(current, Math.max(items.length - 1, 0)));
@@ -77,6 +78,9 @@ export function ProjectGallery({
   function select(index: number) {
     setActive(index);
     setPlayingVideo(false);
+    requestAnimationFrame(() => {
+      tabRefs.current[index]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    });
   }
 
   function showPreviousImage() {
@@ -185,13 +189,20 @@ export function ProjectGallery({
         </div>
 
         {items.length > 1 && (
-          <div className="flex snap-x gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Escolher conteúdo da galeria">
+          <div
+            className="scrollbar-thin flex snap-x gap-2 overflow-x-auto pb-1"
+            role="tablist"
+            aria-label="Escolher conteúdo da galeria"
+          >
             {items.map((galleryItem, index) => (
               <button
                 key={galleryItem.type === "video" ? `video-${galleryItem.id}` : galleryItem.url}
                 type="button"
                 role="tab"
                 aria-selected={index === active}
+                ref={(element: HTMLButtonElement | null) => {
+                  tabRefs.current[index] = element;
+                }}
                 onClick={() => select(index)}
                 className={`relative aspect-video w-28 shrink-0 snap-start overflow-hidden rounded-md border-2 bg-muted ${index === active ? "border-primary" : "border-transparent opacity-70 hover:opacity-100"}`}
               >
