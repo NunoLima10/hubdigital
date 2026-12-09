@@ -24,6 +24,11 @@
         "API_PROXY_TARGET": "https://api-staging.hubdigital.cv"
       }
       // "routes": [{ "pattern": "staging.hubdigital.cv", "custom_domain": true }]
+    },
+    "docker": {
+      "vars": {
+        "API_PROXY_TARGET": "http://api:3001"
+      }
     }
   }
 }
