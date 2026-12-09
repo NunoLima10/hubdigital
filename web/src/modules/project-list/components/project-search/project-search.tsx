@@ -55,7 +55,7 @@ export function ProjectSearch({ onClose }: { onClose: () => void }) {
       className="max-h-[min(90dvh,48rem)] max-w-3xl"
       bodyClassName="min-h-0 flex-1 overflow-y-auto p-0"
     >
-      <div className="top-0 z-10 space-y-3 border-b bg-card p-4 sm:p-5 [@media(min-height:600px)]:sticky">
+      <div className="top-0 z-20 space-y-3 border-b bg-card p-4 sm:p-5 [@media(min-height:600px)]:sticky">
         <ProjectFilters
           key={resetKey}
           value={filters}
