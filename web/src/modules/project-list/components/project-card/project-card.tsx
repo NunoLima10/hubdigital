@@ -61,7 +61,7 @@ export function ProjectCard({
   }
 
   return (
-    <article className="group relative rounded-lg px-2 py-3 sm:py-4">
+    <article className="group relative isolate rounded-lg px-2 py-3 sm:py-4">
       <ProjectSummary
         viewTransitionName={selected?.source === source ? projectViewTransitionName(id) : undefined}
         iconUrl={iconUrl}
