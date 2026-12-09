@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProjectGallery } from "../src/components/project-gallery/project-gallery";
 
 let root: Root;
@@ -16,6 +16,11 @@ beforeEach(async () => {
     requestAnimationFrame: (callback: FrameRequestCallback) => window.setTimeout(callback, 0),
   });
   window.scrollTo = () => undefined;
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    writable: true,
+    value: () => undefined,
+  });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -81,5 +86,30 @@ describe("project image lightbox", () => {
     });
 
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+});
+
+describe("thumbnail strip", () => {
+  it("uses the thin scrollbar styling", () => {
+    const strip = document.querySelector('[role="tablist"]');
+    expect(strip).not.toBeNull();
+    expect(strip!.className).toContain("scrollbar-thin");
+  });
+
+  it("scrolls the selected thumbnail into view", async () => {
+    const scrollSpy = vi
+      .spyOn(HTMLElement.prototype, "scrollIntoView")
+      .mockImplementation(() => undefined);
+
+    const tabs = document.querySelectorAll<HTMLButtonElement>('button[role="tab"]');
+    await act(async () => {
+      tabs[1].click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(scrollSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: "smooth", inline: "center", block: "nearest" }),
+    );
+    scrollSpy.mockRestore();
   });
 });
