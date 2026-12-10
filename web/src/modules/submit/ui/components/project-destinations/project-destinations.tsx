@@ -12,6 +12,7 @@ import { FormSelect } from "../form-select/form-select";
 import { ProjectLinkIcon } from "@/components/project-link-icon";
 import { useDuplicateLinks } from "../../../hooks/use-duplicate-links";
 import { Link } from "@tanstack/react-router";
+import { maxProjectLinks } from "../../../utils/repository-link";
 
 export function ProjectDestinations({
   form,
@@ -188,7 +189,7 @@ export function ProjectDestinations({
       <Button
         type="button"
         variant="outline"
-        disabled={fields.length >= 8}
+        disabled={fields.length >= maxProjectLinks}
         onClick={() =>
           append({
             kind: "website",
@@ -201,9 +202,9 @@ export function ProjectDestinations({
       >
         {links.length ? "Adicionar outro link" : "Adicionar link"}
       </Button>
-      {links.length >= 8 && (
+      {links.length >= maxProjectLinks && (
         <p className="text-xs text-muted-foreground">
-          Podes adicionar até 8 destinos.
+          Podes adicionar até {maxProjectLinks} destinos.
         </p>
       )}
     </section>

@@ -9,6 +9,7 @@ import {
 } from "@hubdigital/shared";
 import type { CreateProjectInput, Project } from "../types/project";
 import { emptyLocation, locationFromFormValue, locationToFormValue } from "./location";
+import { withoutBlankRepositoryLinks } from "./repository-link";
 
 /** Validate browser recovery data before using it as controlled form values. */
 export const draftFormSchema = projectDraftSchema.extend({
@@ -45,7 +46,10 @@ export const teamInviteSchema = z.object({
 export type TeamInvite = z.infer<typeof teamInviteSchema>;
 
 export const draftRecoverySchema = z.object({
-  values: draftFormSchema,
+  values: draftFormSchema.transform((values) => ({
+    ...values,
+    links: withoutBlankRepositoryLinks(values.links),
+  })),
   step: z.number().int().min(0).max(4),
   projectId: z.number().int().positive().nullable(),
   creationKey: z.string().uuid(),
@@ -87,7 +91,7 @@ export function projectToFormValues(project: Project): CreateProjectInput {
     name: source.name,
     shortDescription: source.shortDescription,
     description: source.description ?? "",
-    links: source.links,
+    links: withoutBlankRepositoryLinks(source.links),
     logoKey: proposal ? proposal.logoKey : source.logoUrl ? undefined : null,
     galleryImageKeys: source.galleryImageKeys,
     youtubeVideoUrl: proposal

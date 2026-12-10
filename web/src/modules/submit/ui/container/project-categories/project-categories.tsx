@@ -12,6 +12,7 @@ import {
 } from "../../../options";
 import type { CreateProjectInput } from "../../../types/project";
 import { FormSelect } from "../../components/form-select/form-select";
+import { RepositoryUrlField } from "../../components/repository-url-field/repository-url-field";
 
 export function ProjectCategories({
   form,
@@ -204,32 +205,9 @@ export function ProjectCategories({
             )}
           </label>
         </div>
-        {values.sourceModel === "open_source" &&
-          !values.links.some((link) => link.kind === "repository") &&
-          values.links.length < 8 && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                form.setValue(
-                  "links",
-                  [
-                    ...values.links,
-                    {
-                      kind: "repository",
-                      url: "",
-                      label: "",
-                      isPrimary: values.links.length === 0,
-                      referralAttribution: false,
-                    },
-                  ],
-                  { shouldDirty: true },
-                )
-              }
-            >
-              Adicionar repositório (opcional)
-            </Button>
-          )}
+        {values.sourceModel === "open_source" && (
+          <RepositoryUrlField form={form} />
+        )}
       </fieldset>
     </div>
   );
