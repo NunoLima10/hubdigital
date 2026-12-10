@@ -3,6 +3,7 @@ import {
   fetchAdminCategories,
   updateCategory,
 } from "@/api/admin";
+import { EmptyState } from "@/components/empty-state/empty-state";
 import { PageHeader } from "@/components/page-header/page-header";
 import type { AdminCategory } from "@hubdigital/shared";
 import {
@@ -14,6 +15,7 @@ import {
   Group,
   Loader,
   Modal,
+  ThemeIcon,
   Stack,
   Table,
   Text,
@@ -21,7 +23,15 @@ import {
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
-import { IconInfoCircle, IconPencil, IconPlus } from "@tabler/icons-react";
+import {
+  IconFolder,
+  IconInfoCircle,
+  IconKey,
+  IconPencil,
+  IconPlus,
+  IconTag,
+  IconTags,
+} from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -76,6 +86,7 @@ function RouteComponent() {
   return (
     <>
       <PageHeader
+        icon={<IconTags size={22} />}
         title="Categorias"
         description="Usadas no formulário de submissão e nos filtros do site."
         action={
@@ -101,7 +112,7 @@ function RouteComponent() {
         eliminada; mude-lhe o nome ou deixe de a usar.
       </Alert>
 
-      <Card withBorder padding={0}>
+      <Card withBorder padding={0} style={{ overflow: "hidden" }}>
         {isPending ? (
           <Group justify="center" p="xl">
             <Loader />
@@ -114,14 +125,21 @@ function RouteComponent() {
                   <Table.Th>Nome</Table.Th>
                   <Table.Th>Chave</Table.Th>
                   <Table.Th>Projetos</Table.Th>
-                  <Table.Th w={60} />
+                  <Table.Th w={100} />
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 {data?.map((category) => (
                   <Table.Tr key={category.id}>
                     <Table.Td>
-                      <Text size="sm">{category.name}</Text>
+                      <Group gap="sm" wrap="nowrap">
+                        <ThemeIcon variant="light" size="md" radius="md">
+                          <IconTag size={14} />
+                        </ThemeIcon>
+                        <Text size="sm" fw={500}>
+                          {category.name}
+                        </Text>
+                      </Group>
                     </Table.Td>
                     <Table.Td>
                       <Code>{category.key}</Code>
@@ -129,23 +147,39 @@ function RouteComponent() {
                     <Table.Td>
                       <Badge
                         variant="light"
-                        color={category.projectCount > 0 ? "blue" : "gray"}
+                        color={category.projectCount > 0 ? "primary" : "gray"}
+                        leftSection={<IconFolder size={12} />}
+                        className="tabular"
                       >
                         {category.projectCount}
                       </Badge>
                     </Table.Td>
                     <Table.Td>
-                      <Button
-                        size="compact-sm"
-                        variant="subtle"
-                        leftSection={<IconPencil size={14} />}
-                        onClick={() => setEditing(category)}
-                      >
-                        Editar
-                      </Button>
+                      <Group justify="flex-end">
+                        <Button
+                          size="compact-sm"
+                          variant="default"
+                          leftSection={<IconPencil size={14} />}
+                          onClick={() => setEditing(category)}
+                        >
+                          Editar
+                        </Button>
+                      </Group>
                     </Table.Td>
                   </Table.Tr>
                 ))}
+                {data?.length === 0 && (
+                  <Table.Tr>
+                    <Table.Td colSpan={4}>
+                      <EmptyState
+                        compact
+                        icon={<IconTags size={20} />}
+                        title="Sem categorias"
+                        description="Crie a primeira categoria para a usar no formulário de submissão."
+                      />
+                    </Table.Td>
+                  </Table.Tr>
+                )}
               </Table.Tbody>
             </Table>
           </Table.ScrollContainer>
@@ -162,11 +196,13 @@ function RouteComponent() {
           <Stack gap="md">
             <TextInput
               label="Nome"
+              leftSection={<IconTag size={16} />}
               placeholder="Ex.: Turismo"
               {...createForm.getInputProps("name")}
             />
             <TextInput
               label="Chave"
+              leftSection={<IconKey size={16} />}
               description="Permanente. Ex.: travel"
               placeholder="travel"
               {...createForm.getInputProps("key")}

@@ -1,21 +1,58 @@
-import type { AdminCommentState, ProjectStatus } from "@hubdigital/shared";
-import { Badge, BadgeProps } from "@mantine/core";
-
-const projectStatus: Record<ProjectStatus, { label: string; color: string }> = {
-  draft: { label: "Rascunho", color: "gray" },
-  pending: { label: "Em revisão", color: "yellow" },
-  published: { label: "Publicado", color: "teal" },
-  rejected: { label: "Rejeitado", color: "red" },
-};
-
-const commentState: Record<
+import type {
   AdminCommentState,
-  { label: string; color: string }
-> = {
-  visible: { label: "Visível", color: "teal" },
-  hidden: { label: "Ocultado", color: "orange" },
-  deleted: { label: "Removido", color: "red" },
+  ModerationTarget,
+  ProjectStatus,
+} from "@hubdigital/shared";
+import { targetTypeLabels } from "@/utils/target-type";
+import { Badge, BadgeProps } from "@mantine/core";
+import {
+  IconBan,
+  IconBriefcase,
+  IconCircleCheck,
+  IconClock,
+  IconEye,
+  IconEyeOff,
+  IconFlag,
+  IconMessage,
+  IconPencil,
+  IconRocket,
+  IconSettings,
+  IconShieldCheck,
+  IconTrash,
+  IconUser,
+  IconX,
+  type Icon,
+} from "@tabler/icons-react";
+
+type Meta = { label: string; color: string; icon: Icon };
+
+const projectStatus: Record<ProjectStatus, Meta> = {
+  draft: { label: "Rascunho", color: "gray", icon: IconPencil },
+  pending: { label: "Em revisão", color: "yellow", icon: IconClock },
+  published: { label: "Publicado", color: "teal", icon: IconCircleCheck },
+  rejected: { label: "Rejeitado", color: "red", icon: IconX },
 };
+
+const commentState: Record<AdminCommentState, Meta> = {
+  visible: { label: "Visível", color: "teal", icon: IconEye },
+  hidden: { label: "Ocultado", color: "orange", icon: IconEyeOff },
+  deleted: { label: "Removido", color: "red", icon: IconTrash },
+};
+
+
+const targetTypeIcons: Record<ModerationTarget, Icon> = {
+  project: IconRocket,
+  user: IconUser,
+  comment: IconMessage,
+  publisher: IconBriefcase,
+  setting: IconSettings,
+  report: IconFlag,
+};
+
+function iconFor(icon: Icon, size: BadgeProps["size"]) {
+  const Component = icon;
+  return <Component size={size === "xs" ? 10 : 12} stroke={2} />;
+}
 
 export function ProjectStatusBadge({
   status,
@@ -24,7 +61,12 @@ export function ProjectStatusBadge({
   const meta = projectStatus[status];
 
   return (
-    <Badge color={meta.color} variant="light" {...props}>
+    <Badge
+      color={meta.color}
+      variant="light"
+      leftSection={iconFor(meta.icon, props.size)}
+      {...props}
+    >
       {meta.label}
     </Badge>
   );
@@ -37,8 +79,32 @@ export function CommentStateBadge({
   const meta = commentState[state];
 
   return (
-    <Badge color={meta.color} variant="light" {...props}>
+    <Badge
+      color={meta.color}
+      variant="light"
+      leftSection={iconFor(meta.icon, props.size)}
+      {...props}
+    >
       {meta.label}
+    </Badge>
+  );
+}
+
+/** What an audit entry or a report points at. */
+export function TargetTypeBadge({
+  type,
+  ...props
+}: { type: string } & BadgeProps) {
+  const icon = targetTypeIcons[type as ModerationTarget];
+
+  return (
+    <Badge
+      color="gray"
+      variant="light"
+      leftSection={icon ? iconFor(icon, props.size) : undefined}
+      {...props}
+    >
+      {targetTypeLabels[type] ?? type}
     </Badge>
   );
 }
@@ -49,7 +115,12 @@ export function CommentStateBadge({
  */
 export function HiddenBadge(props: BadgeProps) {
   return (
-    <Badge color="orange" variant="light" {...props}>
+    <Badge
+      color="orange"
+      variant="light"
+      leftSection={iconFor(IconEyeOff, props.size)}
+      {...props}
+    >
       Ocultado
     </Badge>
   );
@@ -57,7 +128,12 @@ export function HiddenBadge(props: BadgeProps) {
 
 export function BannedBadge(props: BadgeProps) {
   return (
-    <Badge color="red" variant="filled" {...props}>
+    <Badge
+      color="red"
+      variant="filled"
+      leftSection={iconFor(IconBan, props.size)}
+      {...props}
+    >
       Banido
     </Badge>
   );
@@ -65,7 +141,12 @@ export function BannedBadge(props: BadgeProps) {
 
 export function TrustedBadge(props: BadgeProps) {
   return (
-    <Badge color="blue" variant="light" {...props}>
+    <Badge
+      color="blue"
+      variant="light"
+      leftSection={iconFor(IconShieldCheck, props.size)}
+      {...props}
+    >
       Confiança
     </Badge>
   );

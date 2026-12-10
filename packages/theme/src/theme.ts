@@ -13,46 +13,81 @@ export const spacing = {
   xxxl: "3rem",
 } as const;
 
-// Atlântico: Cabo Verde's ocean blue as the brand colour, with the flag's
-// sun yellow and red used for the gradient.
+// Mirrors the public site (web/src/index.css): a neutral black-and-white base
+// with the brand cobalt for links, selection and primary actions, set in Inter.
 const light = {
-  body: "#fdfcf9", // warm sand white
-  text: "#12233d", // deep navy
-  hover: "#eef2f7",
-  menuHover: "#e6ecf4",
-  disabledBG: "#dde5ef",
-  border: "#d5deea",
-  inputBorder: "#c9d4e2",
-  placeholder: "#5f6f86",
-  dimmed: "#5f6f86",
-  closeX: "#0a2a5e",
-  unknown: "#d92d20",
-  notificationTitle: "#12233d",
+  body: "#ffffff",
+  text: "#0a0a0a",
+  hover: "#f5f5f5", // gray.0 — default hover
+  subtle: "#f0f0f0", // gray.1 — subtle backgrounds, table head
+  disabledBG: "#ebebeb",
+  border: "#e5e5e5", // matches --border
+  inputBorder: "#e0e0e0",
+  placeholder: "#a3a3a3",
+  dimmed: "#737373", // matches --muted-foreground
+  closeX: "#404040",
+  unknown: "#262626",
+  notificationTitle: "#0a0a0a",
 };
 
 const dark = {
-  body: "#0b1a2e", // ocean at night
-  bodyDeep: "#07131f",
-  text: "#e6edf6",
-  hover: "#152a47",
-  disabledBG: "#12233b",
-  inputBorder: "#2a3c57",
-  placeholder: "#8b9bb2",
-  dimmed: "#a9b8cc",
-  closeX: "#9cc4ff",
-  unknown: "#4f8ff0",
+  text: "#fafafa",
+  closeX: "#d4d4d4",
+  dimmed: "#a3a3a3",
+  placeholder: "#737373",
+  border: "#2a2a2a",
+  hover: "#232323",
+  surface: "#171717", // matches --card in dark
+  body: "#0a0a0a", // matches --background in dark
+  bodyDeep: "#050505",
+  unknown: "#000000",
 };
 
+const fontFamily =
+  '"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
 export const theme = createTheme({
+  fontFamily,
+  fontFamilyMonospace:
+    'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
+  // Mantine 9 raised "medium" to 600; the site uses 500 for labels and controls.
+  fontWeights: { regular: "400", medium: "500", bold: "600" },
+  headings: {
+    fontFamily,
+    fontWeight: "600",
+    sizes: {
+      h1: { fontSize: "1.875rem", lineHeight: "1.2" },
+      h2: { fontSize: "1.5rem", lineHeight: "1.25" },
+      h3: { fontSize: "1.25rem", lineHeight: "1.3" },
+      h4: { fontSize: "1.0625rem", lineHeight: "1.35" },
+      h5: { fontSize: "0.9375rem", lineHeight: "1.4" },
+      h6: { fontSize: "0.8125rem", lineHeight: "1.4" },
+    },
+  },
   defaultRadius: "md",
+  radius: {
+    xs: "0.25rem",
+    sm: "0.375rem",
+    md: "0.5rem",
+    lg: "0.75rem",
+    xl: "1rem",
+  },
+  shadows: {
+    xs: "0 1px 2px rgb(0 0 0 / 0.04)",
+    sm: "0 1px 3px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04)",
+    md: "0 4px 12px rgb(0 0 0 / 0.08)",
+    lg: "0 10px 30px rgb(0 0 0 / 0.12)",
+    xl: "0 20px 50px rgb(0 0 0 / 0.16)",
+  },
   white: light.body,
   black: light.text,
   primaryColor: "primary",
   primaryShade: 5,
+  cursorType: "pointer",
   defaultGradient: {
-    from: "#f7c948", // sun
-    to: "#e5573f", // coral
-    deg: 113,
+    from: "#024bff",
+    to: "#4d7fff",
+    deg: 135,
   },
   colors: {
     primary: virtualColor({
@@ -66,9 +101,9 @@ export const theme = createTheme({
       dark.closeX,
       dark.dimmed,
       dark.placeholder,
-      dark.inputBorder,
+      dark.border,
       dark.hover,
-      dark.disabledBG,
+      dark.surface,
       dark.body,
       dark.bodyDeep,
       dark.unknown,
@@ -77,7 +112,7 @@ export const theme = createTheme({
     // light mode
     gray: [
       light.hover,
-      light.menuHover,
+      light.subtle,
       light.disabledBG,
       light.border,
       light.inputBorder,
@@ -87,29 +122,30 @@ export const theme = createTheme({
       light.unknown,
       light.notificationTitle,
     ],
+    // Brand cobalt (#024bff), as on the public site.
     primarylight: [
-      "#eaf2ff",
-      "#d5e5ff",
-      "#b0cdff",
-      "#86b0f5",
-      "#5d92e6",
-      "#1f5fbf", // filled
-      "#184d9f", // hover
-      "#123b7a",
-      "#0c2b59",
-      "#071c3d",
+      "#ecf2fe",
+      "#d7e3ff",
+      "#adc5ff",
+      "#7fa3ff",
+      "#4d7fff",
+      "#024bff", // filled
+      "#003fd9", // hover
+      "#0033b0",
+      "#002787",
+      "#001b5e",
     ],
     primarydark: [
-      "#e6edf6",
-      "#6ea6ff", // outline
-      "#a9c8ff",
-      "#6ea6ff", // light button
-      "#6ea6ff", // link
-      "#2f6fd6", // filled
-      "#2559b0", // hover
-      "#1b4488",
-      "#123063",
-      "#0b1f45",
+      "#e8eeff",
+      "#7fa3ff", // outline
+      "#adc5ff",
+      "#7fa3ff", // light button
+      "#7fa3ff", // link
+      "#3a6dff", // filled
+      "#2c5ce8", // hover
+      "#1f47bd",
+      "#163491",
+      "#0d2366",
     ],
   },
   spacing,

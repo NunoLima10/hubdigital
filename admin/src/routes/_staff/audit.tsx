@@ -1,6 +1,11 @@
 import { fetchAudit, type AuditQuery } from "@/api/admin";
 import { actionLabel } from "@/components/audit-history/audit-history";
+import { EmptyState } from "@/components/empty-state/empty-state";
+import { UserAvatar } from "@/components/entity-avatar/entity-avatar";
+import { FilterBar } from "@/components/filter-bar/filter-bar";
 import { PageHeader } from "@/components/page-header/page-header";
+import { TargetTypeBadge } from "@/components/status-badge/status-badge";
+import { targetTypeLabels } from "@/utils/target-type";
 import { relativeTime } from "@/utils/relative-time";
 import {
   moderationActionValues,
@@ -17,6 +22,12 @@ import {
   Table,
   Text,
 } from "@mantine/core";
+import {
+  IconCalendar,
+  IconFilter,
+  IconHistory,
+  IconTarget,
+} from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -73,64 +84,66 @@ function RouteComponent() {
   return (
     <>
       <PageHeader
+        icon={<IconHistory size={22} />}
         title="Auditoria"
         description="Registo de todas as ações da equipa. Só de leitura — não existe forma de o alterar."
         action={
-          <Text size="sm" c="dimmed">
+          <Badge size="lg" variant="default" className="tabular">
             {total} registo{total === 1 ? "" : "s"}
-          </Text>
+          </Badge>
         }
       />
 
-      <Card withBorder padding="md" mb="md">
-        <Group gap="sm" wrap="wrap">
-          <Select
-            data={rangeOptions}
-            value={range}
-            onChange={(value) => {
-              setRange(value ?? "");
-              setPage(1);
-            }}
-            w={180}
-            allowDeselect={false}
-          />
-          <Select
-            data={[
-              { value: "", label: "Todos os alvos" },
-              ...moderationTargetValues.map((target) => ({
-                value: target,
-                label: target,
-              })),
-            ]}
-            value={targetType}
-            onChange={(value) => {
-              setTargetType(value ?? "");
-              setPage(1);
-            }}
-            w={180}
-            allowDeselect={false}
-          />
-          <Select
-            searchable
-            data={[
-              { value: "", label: "Todas as ações" },
-              ...moderationActionValues.map((value) => ({
-                value,
-                label: actionLabel(value),
-              })),
-            ]}
-            value={action}
-            onChange={(value) => {
-              setAction(value ?? "");
-              setPage(1);
-            }}
-            w={260}
-            allowDeselect={false}
-          />
-        </Group>
-      </Card>
+      <FilterBar>
+        <Select
+          leftSection={<IconCalendar size={16} />}
+          data={rangeOptions}
+          value={range}
+          onChange={(value) => {
+            setRange(value ?? "");
+            setPage(1);
+          }}
+          w={180}
+          allowDeselect={false}
+        />
+        <Select
+          data={[
+            { value: "", label: "Todos os alvos" },
+            ...moderationTargetValues.map((target) => ({
+              value: target,
+              label: targetTypeLabels[target] ?? target,
+            })),
+          ]}
+          leftSection={<IconTarget size={16} />}
+          value={targetType}
+          onChange={(value) => {
+            setTargetType(value ?? "");
+            setPage(1);
+          }}
+          w={180}
+          allowDeselect={false}
+        />
+        <Select
+          searchable
+          leftSection={<IconFilter size={16} />}
+          data={[
+            { value: "", label: "Todas as ações" },
+            ...moderationActionValues.map((value) => ({
+              value,
+              label: actionLabel(value),
+            })),
+          ]}
+          value={action}
+          onChange={(value) => {
+            setAction(value ?? "");
+            setPage(1);
+          }}
+          w={260}
+          allowDeselect={false}
+        />
+      </FilterBar>
 
-      <Card withBorder padding={0}>
+      <Card withBorder padding={0} style={{ overflow: "hidden" }}>
         {isPending ? (
           <Group justify="center" p="xl">
             <Loader />
@@ -156,16 +169,23 @@ function RouteComponent() {
                       </Text>
                     </Table.Td>
                     <Table.Td>
-                      <Text size="sm">{entry.actor.name}</Text>
+                      <Group gap="xs" wrap="nowrap">
+                        <UserAvatar
+                          name={entry.actor.name}
+                          image={null}
+                          size={24}
+                        />
+                        <Text size="sm">{entry.actor.name}</Text>
+                      </Group>
                     </Table.Td>
                     <Table.Td>
-                      <Text size="sm">{actionLabel(entry.action)}</Text>
+                      <Text size="sm" fw={500}>
+                        {actionLabel(entry.action)}
+                      </Text>
                     </Table.Td>
                     <Table.Td>
-                      <Group gap={4}>
-                        <Badge size="xs" variant="light">
-                          {entry.targetType}
-                        </Badge>
+                      <Group gap={6} wrap="nowrap">
+                        <TargetTypeBadge type={entry.targetType} />
                         <Code>{entry.targetId}</Code>
                       </Group>
                     </Table.Td>
@@ -179,9 +199,12 @@ function RouteComponent() {
                 {data?.data.length === 0 && (
                   <Table.Tr>
                     <Table.Td colSpan={5}>
-                      <Text size="sm" c="dimmed" ta="center" py="lg">
-                        Nenhuma ação neste período.
-                      </Text>
+                      <EmptyState
+                        compact
+                        icon={<IconHistory size={20} />}
+                        title="Sem registos"
+                        description="Nenhuma ação neste período."
+                      />
                     </Table.Td>
                   </Table.Tr>
                 )}

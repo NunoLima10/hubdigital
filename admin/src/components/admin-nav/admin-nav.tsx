@@ -1,79 +1,122 @@
-import { Badge, Space, Stack } from "@mantine/core";
+import { fetchStats } from "@/api/admin";
+import { Stack, Text } from "@mantine/core";
 import {
   IconClipboardCheck,
   IconFlag,
+  IconGitPullRequest,
   IconHistory,
-  IconLayoutGrid,
+  IconLayoutDashboard,
   IconMessage,
   IconRocket,
   IconSettings,
   IconTags,
   IconUsers,
 } from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
+import { ReactNode } from "react";
 import { NavLink } from "../nav-link/nav-link";
 
-export function AdminNav() {
+const ICON = { size: 18, stroke: 1.75 };
+
+function Section({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Stack gap="xxs">
-      <Badge c="dimmed" variant="transparent">
-        MODERAÇÃO
-      </Badge>
-      <Stack gap="xxs">
+    <Stack gap={2}>
+      <Text
+        size="xs"
+        fw={600}
+        c="dimmed"
+        tt="uppercase"
+        lts={0.6}
+        px="sm"
+        pb={6}
+      >
+        {label}
+      </Text>
+      {children}
+    </Stack>
+  );
+}
+
+export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
+  // Same query as the overview page, so the counters cost nothing extra there.
+  const { data: stats } = useQuery({
+    queryKey: ["admin", "stats"],
+    queryFn: fetchStats,
+  });
+
+  const link = { onNavigate };
+
+  return (
+    <Stack gap="lg">
+      <Section label="Moderação">
         <NavLink
+          {...link}
           to="/"
           title="Visão geral"
-          icon={<IconLayoutGrid size={18} />}
+          icon={<IconLayoutDashboard {...ICON} />}
         />
         <NavLink
+          {...link}
           to="/queue"
           title="Fila de revisão"
-          icon={<IconClipboardCheck size={18} />}
+          icon={<IconClipboardCheck {...ICON} />}
+          count={stats?.queue.pending}
+          countColor="yellow"
         />
-        <NavLink to="/community-review" title="Anúncios e alterações" icon={<IconClipboardCheck size={18} />} />
         <NavLink
+          {...link}
+          to="/community-review"
+          title="Anúncios e alterações"
+          icon={<IconGitPullRequest {...ICON} />}
+        />
+        <NavLink
+          {...link}
           to="/projects"
           title="Projetos"
-          icon={<IconRocket size={18} />}
+          icon={<IconRocket {...ICON} />}
         />
         <NavLink
+          {...link}
           to="/comments"
           title="Comentários"
-          icon={<IconMessage size={18} />}
+          icon={<IconMessage {...ICON} />}
         />
         <NavLink
+          {...link}
           to="/reports"
           title="Relatórios"
-          icon={<IconFlag size={18} />}
+          icon={<IconFlag {...ICON} />}
+          count={stats?.openReports}
+          countColor="red"
         />
-      </Stack>
+      </Section>
 
-      <Space h="sm" />
-
-      <Badge c="dimmed" variant="transparent">
-        PLATAFORMA
-      </Badge>
-      <Stack gap="xxs">
+      <Section label="Plataforma">
         <NavLink
+          {...link}
           to="/users"
           title="Utilizadores"
-          icon={<IconUsers size={18} />}
+          icon={<IconUsers {...ICON} />}
         />
         <NavLink
+          {...link}
           to="/categories"
           title="Categorias"
-          icon={<IconTags size={18} />}
+          icon={<IconTags {...ICON} />}
         />
         <NavLink
+          {...link}
           to="/audit"
           title="Auditoria"
-          icon={<IconHistory size={18} />}
+          icon={<IconHistory {...ICON} />}
         />
         <NavLink
+          {...link}
           to="/settings"
           title="Definições"
-          icon={<IconSettings size={18} />}
+          icon={<IconSettings {...ICON} />}
         />
-      </Stack>
+      </Section>
     </Stack>
   );
 }

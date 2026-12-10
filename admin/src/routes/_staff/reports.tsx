@@ -1,5 +1,7 @@
 import { fetchReports, resolveReports } from "@/api/admin";
+import { EmptyState } from "@/components/empty-state/empty-state";
 import { PageHeader } from "@/components/page-header/page-header";
+import { TargetTypeBadge } from "@/components/status-badge/status-badge";
 import { relativeTime } from "@/utils/relative-time";
 import { reportReasonLabels, type ReportGroup } from "@hubdigital/shared";
 import {
@@ -8,13 +10,20 @@ import {
   Button,
   Card,
   Group,
-  Loader,
   SegmentedControl,
+  Skeleton,
   Stack,
   Text,
-  Title,
+  ThemeIcon,
 } from "@mantine/core";
-import { IconCheck, IconFlag, IconX } from "@tabler/icons-react";
+import {
+  IconCheck,
+  IconClock,
+  IconFlag,
+  IconFlagCheck,
+  IconQuote,
+  IconX,
+} from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -22,12 +31,6 @@ import { useState } from "react";
 export const Route = createFileRoute("/_staff/reports")({
   component: RouteComponent,
 });
-
-const targetLabels: Record<string, string> = {
-  project: "Projeto",
-  comment: "Comentário",
-  user: "Conta",
-};
 
 function RouteComponent() {
   const [status, setStatus] = useState("open");
@@ -56,6 +59,7 @@ function RouteComponent() {
   return (
     <>
       <PageHeader
+        icon={<IconFlag size={22} />}
         title="Relatórios"
         description="Agrupados por alvo: cinco denúncias sobre o mesmo comentário são uma coisa para ver, não cinco."
         action={
@@ -72,62 +76,94 @@ function RouteComponent() {
       />
 
       {isPending ? (
-        <Loader />
+        <Stack gap="sm">
+          {[0, 1, 2].map((key) => (
+            <Skeleton key={key} h={120} radius="lg" />
+          ))}
+        </Stack>
       ) : data && data.length > 0 ? (
         <Stack gap="sm">
           {data.map((group) => (
-            <Card key={`${group.targetType}:${group.targetId}`} withBorder padding="md">
+            <Card
+              key={`${group.targetType}:${group.targetId}`}
+              withBorder
+              padding="lg"
+              style={
+                group.openCount > 0
+                  ? { borderLeft: "3px solid var(--mantine-color-red-6)" }
+                  : undefined
+              }
+            >
               <Group justify="space-between" align="flex-start" wrap="nowrap">
-                <Stack gap={6}>
-                  <Group gap="xs">
-                    <Badge variant="light">
-                      {targetLabels[group.targetType] ?? group.targetType}
-                    </Badge>
-                    <Text size="sm" fw={500}>
-                      {group.reportCount} relatório
-                      {group.reportCount === 1 ? "" : "s"}
-                    </Text>
-                    {group.openCount > 0 && (
-                      <Badge color="red" variant="light" size="sm">
-                        {group.openCount} por resolver
-                      </Badge>
+                <Group gap="md" align="flex-start" wrap="nowrap" miw={0}>
+                  <ThemeIcon
+                    variant="light"
+                    color={group.openCount > 0 ? "red" : "gray"}
+                    size={40}
+                    radius="md"
+                  >
+                    {group.openCount > 0 ? (
+                      <IconFlag size={20} />
+                    ) : (
+                      <IconFlagCheck size={20} />
                     )}
-                  </Group>
-
-                  <Group gap={4}>
-                    {group.reasons.map((reason) => (
-                      <Badge key={reason} size="xs" variant="outline">
-                        {reportReasonLabels[reason]}
-                      </Badge>
-                    ))}
-                  </Group>
-
-                  {group.targetLabel && (
-                    <Text size="sm" lineClamp={2}>
-                      {group.targetHref ? (
-                        <Anchor
-                          component={Link}
-                          to={group.targetHref}
-                          size="sm"
-                        >
-                          {group.targetLabel}
-                        </Anchor>
-                      ) : (
-                        group.targetLabel
+                  </ThemeIcon>
+                  <Stack gap={8} miw={0}>
+                    <Group gap="xs">
+                      <TargetTypeBadge type={group.targetType} />
+                      <Text size="sm" fw={600}>
+                        {group.reportCount} relatório
+                        {group.reportCount === 1 ? "" : "s"}
+                      </Text>
+                      {group.openCount > 0 && (
+                        <Badge color="red" variant="light" size="sm">
+                          {group.openCount} por resolver
+                        </Badge>
                       )}
-                    </Text>
-                  )}
+                    </Group>
 
-                  {group.latestDetails && (
-                    <Text size="sm" c="dimmed" fs="italic">
-                      «{group.latestDetails}»
-                    </Text>
-                  )}
+                    <Group gap={4}>
+                      {group.reasons.map((reason) => (
+                        <Badge key={reason} size="sm" variant="default">
+                          {reportReasonLabels[reason]}
+                        </Badge>
+                      ))}
+                    </Group>
 
-                  <Text size="xs" c="dimmed">
-                    Mais recente {relativeTime(group.latestAt)}
-                  </Text>
-                </Stack>
+                    {group.targetLabel && (
+                      <Text size="sm" lineClamp={2}>
+                        {group.targetHref ? (
+                          <Anchor
+                            component={Link}
+                            to={group.targetHref}
+                            size="sm"
+                            fw={500}
+                          >
+                            {group.targetLabel}
+                          </Anchor>
+                        ) : (
+                          group.targetLabel
+                        )}
+                      </Text>
+                    )}
+
+                    {group.latestDetails && (
+                      <Group gap={6} wrap="nowrap" align="flex-start" c="dimmed">
+                        <IconQuote size={14} style={{ flexShrink: 0, marginTop: 3 }} />
+                        <Text size="sm" c="dimmed" fs="italic">
+                          {group.latestDetails}
+                        </Text>
+                      </Group>
+                    )}
+
+                    <Group gap={4} c="dimmed">
+                      <IconClock size={12} />
+                      <Text size="xs" c="dimmed">
+                        Mais recente {relativeTime(group.latestAt)}
+                      </Text>
+                    </Group>
+                  </Stack>
+                </Group>
 
                 {group.openCount > 0 && (
                   <Group gap="xs" wrap="nowrap">
@@ -160,13 +196,11 @@ function RouteComponent() {
         </Stack>
       ) : (
         <Card withBorder padding="xl">
-          <Stack align="center" gap="xs">
-            <IconFlag size={32} />
-            <Title order={5}>Nada por resolver</Title>
-            <Text size="sm" c="dimmed" ta="center">
-              As denúncias submetidas no site aparecem aqui.
-            </Text>
-          </Stack>
+          <EmptyState
+            icon={<IconFlagCheck size={28} />}
+            title="Nada por resolver"
+            description="As denúncias submetidas no site aparecem aqui."
+          />
         </Card>
       )}
     </>

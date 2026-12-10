@@ -1,0 +1,24 @@
+.header,
+.navbar {
+  background-color: var(--mantine-color-body);
+}
+
+.main {
+  background-color: light-dark(#fafafa, var(--mantine-color-dark-8));
+  min-height: 100dvh;
+}
+
+.content {
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+.account {
+  padding: 4px 8px 4px 4px;
+  border-radius: var(--mantine-radius-xl);
+  transition: background-color 120ms ease;
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+}

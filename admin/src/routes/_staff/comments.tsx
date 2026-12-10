@@ -3,7 +3,7 @@ import { CommentsTable } from "@/modules/comments/components/comments-table/comm
 import { adminCommentStateValues } from "@hubdigital/shared";
 import { Card, Group, Select, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
-import { IconSearch } from "@tabler/icons-react";
+import { IconMessage, IconSearch } from "@tabler/icons-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -29,16 +29,17 @@ function RouteComponent() {
   return (
     <>
       <PageHeader
+        icon={<IconMessage size={22} />}
         title="Comentários"
         description="Ocultar é reversível e guarda o texto; remover deixa uma marca no lugar da conversa."
       />
 
-      <Card withBorder padding="md">
+      <Card withBorder padding={0} style={{ overflow: "hidden" }}>
         <CommentsTable
           search={debounced}
           state={(state || undefined) as never}
           filters={
-            <Group gap="sm" wrap="wrap">
+            <Group gap="sm" wrap="wrap" p="sm">
               <TextInput
                 placeholder="Procurar no texto"
                 leftSection={<IconSearch size={16} />}

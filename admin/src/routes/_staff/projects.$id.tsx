@@ -9,11 +9,14 @@ import {
   unpublishProject,
 } from "@/api/admin";
 import { AuditHistory } from "@/components/audit-history/audit-history";
+import { ProjectAvatar, UserAvatar } from "@/components/entity-avatar/entity-avatar";
 import { UserLink } from "@/components/entity-link/entity-link";
 import { PageHeader } from "@/components/page-header/page-header";
 import { ReasonModal } from "@/components/reason-modal/reason-modal";
+import { SectionCard } from "@/components/section-card/section-card";
 import {
   HiddenBadge,
+  ProjectStatusBadge,
   TrustedBadge,
 } from "@/components/status-badge/status-badge";
 import { CommentsTable } from "@/modules/comments/components/comments-table/comments-table";
@@ -22,27 +25,30 @@ import { ProjectBadgesCard } from "@/modules/badges/project-badges-card";
 import { relativeTime } from "@/utils/relative-time";
 import {
   Alert,
-  Anchor,
   Button,
   Card,
   Grid,
   Group,
-  Loader,
+  Skeleton,
   Stack,
   Text,
-  Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
   IconArrowBackUp,
+  IconBriefcase,
   IconCheck,
   IconEye,
   IconEyeOff,
+  IconFileDescription,
+  IconHistory,
+  IconMessage,
   IconShieldCheck,
+  IconTrash,
   IconX,
 } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_staff/projects/$id")({
   component: RouteComponent,
@@ -116,23 +122,40 @@ function RouteComponent() {
     )
   );
 
-  if (isPending || !project) return <Loader />;
+  if (isPending || !project) return <DetailSkeleton />;
 
   return (
     <>
       <PageHeader
+        back={{ to: "/projects", label: "Todos os projetos" }}
+        leading={
+          <ProjectAvatar
+            name={project.name}
+            logoUrl={project.logoUrl}
+            size={56}
+            radius="lg"
+          />
+        }
         title={project.name}
-        description={project.slug}
-        action={
-          <Anchor component={Link} to="/projects" size="sm">
-            ← Todos os projetos
-          </Anchor>
+        description={
+          <Group gap="xs">
+            <ProjectStatusBadge status={project.status} />
+            {project.shadowBannedAt && <HiddenBadge />}
+            <Text span size="sm" c="dimmed">
+              /{project.slug}
+            </Text>
+          </Group>
         }
       />
 
       <Stack gap="md">
         {project.deletedAt && (
-          <Alert color="red" variant="light" title="Eliminado pelo autor">
+          <Alert
+            color="red"
+            variant="light"
+            title="Eliminado pelo autor"
+            icon={<IconTrash size={18} />}
+          >
             <Group justify="space-between">
               <Text size="sm">
                 Eliminado {relativeTime(project.deletedAt)}. Continua fora do
@@ -152,7 +175,12 @@ function RouteComponent() {
         )}
 
         {project.shadowBannedAt && (
-          <Alert color="orange" variant="light" title="Projeto ocultado">
+          <Alert
+            color="orange"
+            variant="light"
+            title="Projeto ocultado"
+            icon={<IconEyeOff size={18} />}
+          >
             <Text size="sm">
               Oculto desde {relativeTime(project.shadowBannedAt)}. O autor
               continua a vê-lo e sabe o motivo: «{project.shadowBanReason}»
@@ -161,13 +189,21 @@ function RouteComponent() {
         )}
 
         {project.status === "rejected" && project.rejectionReason && (
-          <Alert color="red" variant="light" title="Rejeitado">
+          <Alert
+            color="red"
+            variant="light"
+            title="Rejeitado"
+            icon={<IconX size={18} />}
+          >
             <Text size="sm">«{project.rejectionReason}»</Text>
           </Alert>
         )}
 
-        <Card withBorder padding="md">
+        <Card withBorder padding="sm">
           <Group gap="xs" wrap="wrap">
+            <Text size="sm" fw={500} c="dimmed" px="xs" mr="auto">
+              Ações de moderação
+            </Text>
             {project.status === "pending" && (
               <>
                 <Button
@@ -178,7 +214,8 @@ function RouteComponent() {
                   Aprovar
                 </Button>
                 <Button
-                  variant="default"
+                  variant="light"
+                  color="red"
                   leftSection={<IconX size={16} />}
                   onClick={rejectModal.open}
                 >
@@ -234,20 +271,35 @@ function RouteComponent() {
 
         <Grid>
           <Grid.Col span={{ base: 12, lg: 7 }}>
-            <Card withBorder padding="lg">
+            <SectionCard
+              title="Pré-visualização"
+              icon={<IconFileDescription size={16} />}
+              description="Como aparece aos visitantes do site."
+            >
               <ProjectReviewPanel project={project} />
-            </Card>
+            </SectionCard>
           </Grid.Col>
 
           <Grid.Col span={{ base: 12, lg: 5 }}>
             <Stack gap="md">
-              <Card withBorder padding="lg">
-                <Stack gap="sm">
-                  <Title order={5}>Responsável</Title>
-                  {project.publisher ? (
-                    <Stack gap={4}>
+              <SectionCard
+                title="Responsável"
+                icon={<IconBriefcase size={16} />}
+              >
+                {project.publisher ? (
+                  <Group gap="sm" wrap="nowrap">
+                    <UserAvatar
+                      name={project.publisher.user.name}
+                      image={project.publisher.user.image}
+                      size={44}
+                    />
+                    <Stack gap={4} miw={0}>
                       <Group gap="xs">
-                        <UserLink id={project.publisher.user.id} size="sm">
+                        <UserLink
+                          id={project.publisher.user.id}
+                          size="sm"
+                          fw={600}
+                        >
                           {project.publisher.user.name}
                         </UserLink>
                         {project.publisher.trustedAt && (
@@ -257,17 +309,17 @@ function RouteComponent() {
                           <HiddenBadge size="sm" />
                         )}
                       </Group>
-                      <Text size="xs" c="dimmed">
+                      <Text size="xs" c="dimmed" truncate>
                         {project.publisher.user.email}
                       </Text>
                     </Stack>
-                  ) : (
-                    <Text size="sm" c="dimmed">
-                      Sem autor associado.
-                    </Text>
-                  )}
-                </Stack>
-              </Card>
+                  </Group>
+                ) : (
+                  <Text size="sm" c="dimmed">
+                    Sem autor associado.
+                  </Text>
+                )}
+              </SectionCard>
 
               <ProjectBadgesCard
                 projectId={projectId}
@@ -275,22 +327,20 @@ function RouteComponent() {
                 queryKey={queryKey}
               />
 
-              <Card withBorder padding="lg">
-                <Stack gap="sm">
-                  <Title order={5}>Histórico</Title>
-                  <AuditHistory entries={project.history} />
-                </Stack>
-              </Card>
+              <SectionCard title="Histórico" icon={<IconHistory size={16} />}>
+                <AuditHistory entries={project.history} />
+              </SectionCard>
             </Stack>
           </Grid.Col>
         </Grid>
 
-        <Card withBorder padding="lg">
-          <Stack gap="sm">
-            <Title order={5}>Comentários deste projeto</Title>
-            <CommentsTable projectId={projectId} />
-          </Stack>
-        </Card>
+        <SectionCard
+          title="Comentários deste projeto"
+          icon={<IconMessage size={16} />}
+          flush
+        >
+          <CommentsTable projectId={projectId} />
+        </SectionCard>
       </Stack>
 
       <ReasonModal
@@ -328,5 +378,31 @@ function RouteComponent() {
         loading={hide.isPending}
       />
     </>
+  );
+}
+
+function DetailSkeleton() {
+  return (
+    <Stack gap="md">
+      <Group gap="md">
+        <Skeleton h={56} w={56} radius="lg" />
+        <Stack gap={8}>
+          <Skeleton h={22} w={240} />
+          <Skeleton h={14} w={160} />
+        </Stack>
+      </Group>
+      <Skeleton h={52} radius="lg" />
+      <Grid>
+        <Grid.Col span={{ base: 12, lg: 7 }}>
+          <Skeleton h={420} radius="lg" />
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, lg: 5 }}>
+          <Stack gap="md">
+            <Skeleton h={120} radius="lg" />
+            <Skeleton h={200} radius="lg" />
+          </Stack>
+        </Grid.Col>
+      </Grid>
+    </Stack>
   );
 }

@@ -1,20 +1,27 @@
 import { fetchSettings, patchSettings } from "@/api/admin";
 import { PageHeader } from "@/components/page-header/page-header";
+import { SectionCard } from "@/components/section-card/section-card";
 import type { SettingsPatch } from "@hubdigital/shared";
 import {
   Alert,
   Button,
-  Card,
   Divider,
   Group,
-  Loader,
+  Skeleton,
   Stack,
   Switch,
   Text,
   Textarea,
-  Title,
 } from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconCircleCheck,
+  IconDeviceFloppy,
+  IconInbox,
+  IconShieldCheck,
+  IconSettings,
+  IconSpeakerphone,
+} from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -48,7 +55,16 @@ function RouteComponent() {
     if (data) setAnnouncement(data.data["announcement.text"] ?? "");
   }, [data]);
 
-  if (isPending || !data) return <Loader />;
+  if (isPending || !data) {
+    return (
+      <Stack gap="lg" maw={760}>
+        <Skeleton h={48} w={320} />
+        <Skeleton h={220} radius="lg" />
+        <Skeleton h={120} radius="lg" />
+        <Skeleton h={200} radius="lg" />
+      </Stack>
+    );
+  }
 
   const settings = data.data;
   const reviewOn = settings["moderation.review_required"];
@@ -63,19 +79,28 @@ function RouteComponent() {
   return (
     <>
       <PageHeader
+        icon={<IconSettings size={22} />}
         title="Definições"
         description="Configuração da plataforma. As alterações têm efeito imediato, sem nova publicação."
       />
 
-      <Stack gap="lg" maw={720}>
-        <Card withBorder padding="lg">
+      <Stack gap="lg" maw={760}>
+        <SectionCard
+          title="Moderação"
+          icon={<IconShieldCheck size={16} />}
+          description="Quem passa pela fila antes de aparecer no site."
+        >
           <Stack gap="md">
-            <Title order={5}>Moderação</Title>
-
             <Alert
               variant="light"
               color={reviewOn ? "yellow" : "gray"}
-              icon={<IconAlertTriangle size={18} />}
+              icon={
+                reviewOn ? (
+                  <IconAlertTriangle size={18} />
+                ) : (
+                  <IconCircleCheck size={18} />
+                )
+              }
             >
               {reviewOn
                 ? `A revisão está ativa: cada publicação passa pela fila. ${data.meta.pendingCount} projeto(s) à espera agora.`
@@ -107,12 +132,14 @@ function RouteComponent() {
               description="Só tem efeito enquanto a revisão estiver ativa."
             />
           </Stack>
-        </Card>
+        </SectionCard>
 
-        <Card withBorder padding="lg">
+        <SectionCard
+          title="Submissões"
+          icon={<IconInbox size={16} />}
+          description="O formulário de submissão do site."
+        >
           <Stack gap="md">
-            <Title order={5}>Submissões</Title>
-
             <Switch
               checked={settings["submissions.open"]}
               onChange={(event) =>
@@ -122,15 +149,14 @@ function RouteComponent() {
               description="Desativar mostra uma mensagem de manutenção no formulário de submissão."
             />
           </Stack>
-        </Card>
+        </SectionCard>
 
-        <Card withBorder padding="lg">
+        <SectionCard
+          title="Anúncio"
+          icon={<IconSpeakerphone size={16} />}
+          description="Aparece no topo do site público. Deixe vazio para não mostrar nada."
+        >
           <Stack gap="md">
-            <Title order={5}>Anúncio</Title>
-            <Text size="sm" c="dimmed">
-              Aparece no topo do site público. Deixe vazio para não mostrar nada.
-            </Text>
-
             <Textarea
               value={announcement}
               onChange={(event) => setAnnouncement(event.currentTarget.value)}
@@ -141,10 +167,15 @@ function RouteComponent() {
             />
 
             <Group justify="space-between">
-              <Text size="xs" c="dimmed">
+              <Text
+                size="xs"
+                c={announcement.length >= 260 ? "orange" : "dimmed"}
+                className="tabular"
+              >
                 {announcement.length}/280
               </Text>
               <Button
+                leftSection={<IconDeviceFloppy size={16} />}
                 loading={mutation.isPending}
                 disabled={
                   (announcement.trim() || null) ===
@@ -158,7 +189,7 @@ function RouteComponent() {
               </Button>
             </Group>
           </Stack>
-        </Card>
+        </SectionCard>
       </Stack>
     </>
   );

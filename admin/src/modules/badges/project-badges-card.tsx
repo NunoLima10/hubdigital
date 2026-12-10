@@ -1,16 +1,15 @@
+import { SectionCard } from "@/components/section-card/section-card";
 import { grantProjectBadge, revokeProjectBadge } from "@/api/admin";
 import { relativeTime } from "@/utils/relative-time";
 import {
   ActionIcon,
   Badge,
   Button,
-  Card,
   Group,
   Select,
   Stack,
   Text,
   TextInput,
-  Title,
   Tooltip,
 } from "@mantine/core";
 import {
@@ -21,7 +20,7 @@ import {
   type ProjectBadgeKey,
 } from "@hubdigital/shared";
 import { notifications } from "@mantine/notifications";
-import { IconAward, IconTrash, IconX } from "@tabler/icons-react";
+import { IconAward, IconTrash, IconX, IconTrophy } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useState } from "react";
@@ -112,14 +111,26 @@ export function ProjectBadgesCard({
   });
 
   return (
-    <Card withBorder padding="lg">
+    <SectionCard
+      title="Conquistas"
+      icon={<IconTrophy size={16} />}
+      action={
+        badges.length > 0 && (
+          <Badge variant="default" className="tabular">
+            {badges.length}
+          </Badge>
+        )
+      }
+    >
       <Stack gap="sm">
-        <Title order={5}>Conquistas</Title>
 
         {badges.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            Ainda não tem conquistas.
-          </Text>
+          <Group gap="xs" c="dimmed">
+            <IconTrophy size={16} />
+            <Text size="sm" c="dimmed">
+              Ainda não tem conquistas.
+            </Text>
+          </Group>
         ) : (
           <Stack gap="xs">
             {badges.map((award) => {
@@ -213,6 +224,6 @@ export function ProjectBadgesCard({
           Rankings semanais, apoios e pioneiro são atribuídos automaticamente.
         </Text>
       </Stack>
-    </Card>
+    </SectionCard>
   );
 }

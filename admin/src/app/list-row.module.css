@@ -1,0 +1,24 @@
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  text-decoration: none;
+  color: inherit;
+  transition: background-color 120ms ease;
+
+  & + & {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+
+  &[data-active] {
+    background-color: var(--mantine-primary-color-light);
+    box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
+  }
+}

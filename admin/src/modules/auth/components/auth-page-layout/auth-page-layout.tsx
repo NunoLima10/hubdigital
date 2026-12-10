@@ -2,7 +2,11 @@ import { Stack, type StackProps } from "@mantine/core";
 import type { PropsWithChildren } from "react";
 
 export function AuthPageLayout({ children }: PropsWithChildren) {
-  return <Stack {...centerStackProps}>{children}</Stack>;
+  return (
+    <Stack {...centerStackProps} bg="light-dark(#fafafa, var(--mantine-color-dark-8))">
+      {children}
+    </Stack>
+  );
 }
 
 const centerStackProps: StackProps = {
