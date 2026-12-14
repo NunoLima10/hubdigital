@@ -70,6 +70,7 @@ export function GalleryImageSelector({
   const [uploadLabel, setUploadLabel] = useState<string>();
   const [uploadError, setUploadError] = useState<string>();
   const [draggedIndex, setDraggedIndex] = useState<number>();
+  const [dropInsertionIndex, setDropInsertionIndex] = useState<number>();
 
   useEffect(() => {
     previewsRef.current = localPreviews;
@@ -132,14 +133,48 @@ export function GalleryImageSelector({
     onChange(move(value, from, to));
   }
 
-  function drop(event: DragEvent, index?: number) {
+  function getDropInsertionIndex(event: DragEvent<HTMLOListElement>) {
+    const rows = [...event.currentTarget.querySelectorAll<HTMLLIElement>("[data-gallery-index]")];
+    const target = rows.find((row) => {
+      const { top, height } = row.getBoundingClientRect();
+      return event.clientY < top + height / 2;
+    });
+    return target ? Number(target.dataset.galleryIndex) : rows.length;
+  }
+
+  function handleListDragOver(event: DragEvent<HTMLOListElement>) {
+    if (draggedIndex === undefined) {
+      if (Array.from(event.dataTransfer.types).includes("Files")) event.preventDefault();
+      return;
+    }
+
     event.preventDefault();
-    if (draggedIndex !== undefined && index !== undefined) {
-      reorder(draggedIndex, index);
+    event.dataTransfer.dropEffect = "move";
+    const insertionIndex = getDropInsertionIndex(event);
+    setDropInsertionIndex(
+      insertionIndex === draggedIndex || insertionIndex === draggedIndex + 1
+        ? undefined
+        : insertionIndex,
+    );
+  }
+
+  function drop(event: DragEvent<HTMLOListElement>) {
+    event.preventDefault();
+    if (draggedIndex !== undefined) {
+      const insertionIndex = getDropInsertionIndex(event);
+      if (insertionIndex !== draggedIndex && insertionIndex !== draggedIndex + 1) {
+        reorder(draggedIndex, insertionIndex > draggedIndex ? insertionIndex - 1 : insertionIndex);
+      }
       setDraggedIndex(undefined);
+      setDropInsertionIndex(undefined);
       return;
     }
     void addFiles(Array.from(event.dataTransfer.files));
+  }
+
+  function dropFiles(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    if (draggedIndex === undefined) void addFiles(Array.from(event.dataTransfer.files));
   }
 
   return (
@@ -161,7 +196,7 @@ export function GalleryImageSelector({
       {value.length < MAX_IMAGES && (
         <label
           onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => drop(event)}
+          onDrop={dropFiles}
           className={`flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/30 px-4 text-center hover:border-primary hover:bg-primary-soft ${isUploading ? "pointer-events-none opacity-60" : ""}`}
         >
           <Upload className="size-5 text-muted-foreground" />
@@ -196,22 +231,55 @@ export function GalleryImageSelector({
       )}
 
       {value.length > 0 && (
-        <ol className="space-y-2">
+        <ol
+          className="space-y-2"
+          onDragOver={handleListDragOver}
+          onDragLeave={(event) => {
+            const next = event.relatedTarget;
+            if (next instanceof Node && event.currentTarget.contains(next)) return;
+            setDropInsertionIndex(undefined);
+          }}
+          onDrop={drop}
+        >
           {value.map((key, index) => {
             const local = localPreviews[key];
             const previewUrl = local?.url ?? savedPreviews.current[key] ?? toAssetUrl(key);
             const ratio = local ? local.width / local.height : undefined;
             const ratioWarning = ratio && Math.abs(ratio - 16 / 9) > 0.12;
+            const isDragged = draggedIndex === index;
             return (
               <li
                 key={key}
+                data-gallery-index={index}
                 draggable={!isUploading}
-                onDragStart={() => setDraggedIndex(index)}
-                onDragEnd={() => setDraggedIndex(undefined)}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => drop(event, index)}
-                className="flex items-center gap-3 rounded-lg border bg-background p-2"
+                onDragStart={(event) => {
+                  event.dataTransfer.setData("text/plain", key);
+                  event.dataTransfer.effectAllowed = "move";
+                  setDraggedIndex(index);
+                }}
+                onDragEnd={() => {
+                  setDraggedIndex(undefined);
+                  setDropInsertionIndex(undefined);
+                }}
+                className={`relative flex items-center gap-3 rounded-lg border bg-background p-2 transition-opacity ${isDragged ? "cursor-grabbing border-dashed border-primary opacity-40" : "cursor-grab"}`}
               >
+                {dropInsertionIndex === index && (
+                  <span
+                    aria-hidden="true"
+                    className="gallery-drop-indicator pointer-events-none absolute -top-1 left-2 right-2 z-10 h-0.5 rounded-full bg-primary shadow-sm"
+                  />
+                )}
+                {dropInsertionIndex === 0 && index === 0 && (
+                  <span className="pointer-events-none absolute -top-5 left-2 z-10 rounded bg-primary px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground">
+                    Nova capa
+                  </span>
+                )}
+                {dropInsertionIndex === value.length && index === value.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="gallery-drop-indicator pointer-events-none absolute -bottom-1 left-2 right-2 z-10 h-0.5 rounded-full bg-primary shadow-sm"
+                  />
+                )}
                 <GripVertical className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="flex aspect-video w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
                   {previewUrl ? (
