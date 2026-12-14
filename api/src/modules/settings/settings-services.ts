@@ -14,6 +14,10 @@ export const settingDefinitions = {
     schema: z.boolean(),
     fallback: false as boolean,
   },
+  "moderation.announcements_review_required": {
+    schema: z.boolean(),
+    fallback: false as boolean,
+  },
   "moderation.auto_approve_trusted": {
     schema: z.boolean(),
     fallback: true as boolean,

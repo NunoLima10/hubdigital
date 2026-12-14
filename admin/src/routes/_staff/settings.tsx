@@ -118,6 +118,18 @@ function RouteComponent() {
               description="Uma publicação entra em «Em revisão» em vez de ir diretamente para o site."
             />
 
+            <Switch
+              checked={settings["moderation.announcements_review_required"]}
+              onChange={(event) =>
+                update({
+                  "moderation.announcements_review_required":
+                    event.currentTarget.checked,
+                })
+              }
+              label="Exigir revisão dos anúncios da comunidade"
+              description="Os anúncios esperam aprovação em «Revisão da comunidade» antes de aparecerem na página inicial. Independente da revisão de projetos."
+            />
+
             <Divider />
 
             <Switch
@@ -129,7 +141,7 @@ function RouteComponent() {
                 })
               }
               label="Responsáveis de confiança não passam pela fila"
-              description="Só tem efeito enquanto a revisão estiver ativa."
+              description="Vale para projetos e anúncios. Só tem efeito enquanto a revisão respetiva estiver ativa."
             />
           </Stack>
         </SectionCard>

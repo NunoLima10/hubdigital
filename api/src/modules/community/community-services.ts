@@ -137,7 +137,7 @@ export async function createAnnouncement(
     if (pending)
       throw new ConflictError("Este projeto já tem um anúncio em revisão.");
     const review =
-      settings["moderation.review_required"] &&
+      settings["moderation.announcements_review_required"] &&
       !(settings["moderation.auto_approve_trusted"] && publisher.trustedAt);
     if (
       !review &&
