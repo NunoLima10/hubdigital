@@ -88,10 +88,13 @@ async function updateSettingsHandler(
   // Not routed through withAudit: the settings write is a sequence of upserts
   // plus a cache invalidation, and wrapping it in a transaction would leave the
   // in-process cache cleared for a write that then rolled back.
+  // `target_id` is varchar(64): joined key names overflow it, so a multi-key
+  // patch is recorded as "settings" (the full diff is in metadata).
+  const keys = Object.keys(req.body);
   await AuditService.record(req.db, actor, {
     action: "setting.update",
     targetType: "setting",
-    targetId: Object.keys(req.body).join(","),
+    targetId: keys.length === 1 ? keys[0] : "settings",
     reason: null,
     metadata: { before, after: data },
   });

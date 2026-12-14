@@ -41,6 +41,7 @@ export const optionalNoteBodySchema = z.object({
 
 export const settingsSchema = z.object({
   "moderation.review_required": z.boolean(),
+  "moderation.announcements_review_required": z.boolean(),
   "moderation.auto_approve_trusted": z.boolean(),
   "submissions.open": z.boolean(),
   "announcement.text": z.string().max(280).nullable(),

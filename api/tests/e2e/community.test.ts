@@ -65,14 +65,19 @@ describe("community announcements, project teams and reviewed edits", () => {
         creationKey: key,
       },
     });
-  const gate = async () => {
+  const gate = async (
+    payload: Record<string, boolean> = {
+      "moderation.review_required": true,
+      "moderation.announcements_review_required": true,
+    },
+  ) => {
     sign(adminId, "admin");
     expect(
       (
         await server.inject({
           method: "PATCH",
           url: "/v1/admin/settings",
-          payload: { "moderation.review_required": true },
+          payload,
         })
       ).statusCode,
     ).toBe(200);
@@ -198,6 +203,18 @@ describe("community announcements, project teams and reviewed edits", () => {
     expect(toWeekId(new Date(row!.publishedAt!))).toBe(currentWeek().weekId);
     expect(toWeekId(new Date(row!.publishedAt!))).not.toBe(oldWeek);
     expect(await db.query.moderationActions.findMany()).toHaveLength(2);
+  });
+  it("publishes announcements directly when only project review is on", async () => {
+    await gate({ "moderation.review_required": true });
+    const direct = await create();
+    expect(direct.statusCode).toBe(200);
+    expect(direct.json().data.status).toBe("published");
+  });
+  it("queues announcements when only announcement review is on", async () => {
+    await gate({ "moderation.announcements_review_required": true });
+    const queued = await create();
+    expect(queued.statusCode).toBe(200);
+    expect(queued.json().data.status).toBe("pending");
   });
   it("credits invited members only after the invited account accepts", async () => {
     const other = await db.query.publishers.findFirst({

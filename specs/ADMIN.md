@@ -225,7 +225,8 @@ table behaves exactly like today:
 | key | type | default | effect |
 |---|---|---|---|
 | `moderation.review_required` | boolean | `false` | **The main toggle.** `true` routes publishes into `pending`. |
-| `moderation.auto_approve_trusted` | boolean | `true` | Publishers marked trusted skip the queue even when review is on. |
+| `moderation.announcements_review_required` | boolean | `false` | Same as above for community announcements only, independent of the project toggle. |
+| `moderation.auto_approve_trusted` | boolean | `true` | Publishers marked trusted skip the queue (projects and announcements) even when review is on. |
 | `submissions.open` | boolean | `true` | `false` makes `POST /v1/projects` answer 503 with a maintenance message. |
 | `announcement.text` | string \| null | `null` | Renders in the public `Page` layout's existing `banner` slot. |
 
